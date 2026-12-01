@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Galeria: la foto a pantalla completa sobre negro. Deslizar de lado pasa de foto, pellizcar o doble
+     toque amplia y, ampliada, se arrastra. Barras de botones con iconos arriba y abajo. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="FileManager.Pages.GalleryPage"
+             Shell.NavBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="Black">
+
+    <Grid x:Name="Root" RowDefinitions="Auto,*,Auto" BackgroundColor="Black">
+
+        <!-- La foto ocupa toda la pantalla, por debajo de las barras. -->
+        <Grid x:Name="Stage"
+              Grid.Row="0"
+              Grid.RowSpan="3"
+              BackgroundColor="Black"
+              SizeChanged="OnStageSizeChanged">
+            <Grid.GestureRecognizers>
+                <PinchGestureRecognizer PinchUpdated="OnPinchUpdated" />
+                <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                <TapGestureRecognizer NumberOfTapsRequired="2" Tapped="OnDoubleTapped" />
+            </Grid.GestureRecognizers>
+            <Image x:Name="Photo"
+                   Aspect="AspectFit"
+                   InputTransparent="True" />
+        </Grid>
+
+        <!-- Barra de arriba: atras, nombre y posicion. -->
+        <Grid Grid.Row="0"
+              ColumnDefinitions="Auto,*"
+              Padding="8,6"
+              ColumnSpacing="6"
+              BackgroundColor="#99000000">
+            <ImageButton x:Name="BackButton"
+                         Source="ic_arrow_back.png"
+                         WidthRequest="48"
+                         HeightRequest="48"
+                         Padding="12"
+                         CornerRadius="24"
+                         BackgroundColor="Transparent"
+                         Clicked="OnBackClicked" />
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="0">
+                <Label x:Name="TitleLabel"
+                       TextColor="White"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       LineBreakMode="MiddleTruncation"
+                       MaxLines="1" />
+                <Label x:Name="CounterLabel"
+                       TextColor="#CCFFFFFF"
+                       FontSize="13" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Barra de abajo: anterior, compartir, abrir con, informacion, borrar y siguiente. -->
+        <Grid Grid.Row="2"
+              ColumnDefinitions="*,*,*,*,*,*"
+              Padding="4,6"
+              BackgroundColor="#99000000">
+            <ImageButton x:Name="PreviousButton" Grid.Column="0" Source="ic_chevron_left_w.png" Style="{StaticResource ViewerButton}" Clicked="OnPreviousClicked" />
+            <ImageButton x:Name="ShareButton" Grid.Column="1" Source="ic_share_w.png" Style="{StaticResource ViewerButton}" Clicked="OnShareClicked" />
+            <ImageButton x:Name="OpenWithButton" Grid.Column="2" Source="ic_open_with_w.png" Style="{StaticResource ViewerButton}" Clicked="OnOpenWithClicked" />
+            <ImageButton x:Name="InfoButton" Grid.Column="3" Source="ic_info_w.png" Style="{StaticResource ViewerButton}" Clicked="OnInfoClicked" />
+            <ImageButton x:Name="DeleteButton" Grid.Column="4" Source="ic_delete_w.png" Style="{StaticResource ViewerButton}" Clicked="OnDeleteClicked" />
+            <ImageButton x:Name="NextButton" Grid.Column="5" Source="ic_chevron_right_w.png" Style="{StaticResource ViewerButton}" Clicked="OnNextClicked" />
+        </Grid>
+    </Grid>
+
+</ContentPage>

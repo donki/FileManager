@@ -51,6 +51,7 @@
   <ItemGroup>
     <Compile Include="..\Models\*.cs" Link="App\Models\%(Filename)%(Extension)" />
     <Compile Include="..\Helpers\*.cs" Link="App\Helpers\%(Filename)%(Extension)" />
+    <Compile Include="..\Controls\*.cs" Link="App\Controls\%(Filename)%(Extension)" />
     <Compile Include="..\Services\*.cs" Link="App\Services\%(Filename)%(Extension)" />
     <Compile Include="..\ViewModels\*.cs" Link="App\ViewModels\%(Filename)%(Extension)" />
     <Compile Include="..\Pages\*.xaml.cs" Link="App\Pages\%(Filename)%(Extension)" DependentUpon="%(Filename)" />

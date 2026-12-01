@@ -178,6 +178,22 @@ public partial class MainPage : ContentPage, IMainView
 
     public Task OpenAboutAsync() => Navigation.PushAsync(ServiceHelper.GetRequiredService<AboutPage>());
 
+    public Task OpenViewerAsync(MediaKind kind, IReadOnlyList<FileItem> items, int index)
+    {
+        var logger = ServiceHelper.GetRequiredService<ILogger<MainPage>>();
+        var actions = ServiceHelper.GetRequiredService<IFileActionsService>();
+        var screen = ServiceHelper.GetRequiredService<IScreenService>();
+        Page page = kind switch
+        {
+            MediaKind.Image => new GalleryPage(items, index, ServiceHelper.GetRequiredService<IFileSystemService>(), actions,
+                _l, ServiceHelper.GetRequiredService<IToastService>(), screen, logger),
+            MediaKind.Audio => new AudioPlayerPage(items, index, ServiceHelper.GetRequiredService<IMediaPlayer>(), actions, _l, logger),
+            MediaKind.Video => new VideoPlayerPage(items, index, actions, _l, screen, logger),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+        return Navigation.PushAsync(page);
+    }
+
     // ============ Toques ============
 
     private static FileItem? ItemOf(object? sender) => (sender as BindableObject)?.BindingContext as FileItem;

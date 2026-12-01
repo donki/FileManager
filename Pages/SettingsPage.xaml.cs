@@ -46,6 +46,7 @@ public partial class SettingsPage : ContentPage
             ConfirmDeleteSwitch.IsToggled = _vm.ConfirmDelete;
             ShowThumbnailsSwitch.IsToggled = _vm.ShowThumbnails;
             DrawThumbnailSize();
+            OpenMediaSwitch.IsToggled = _vm.OpenMediaInApp;
             PermissionStateValue.Text = _vm.PermissionStateText;
             PermissionStateValue.TextColor = (Color)Application.Current!.Resources[_vm.PermissionGranted ? "Success" : "Danger"];
         }
@@ -91,6 +92,8 @@ public partial class SettingsPage : ContentPage
         if (!_vm.Loading)
             DrawThumbnailSize();
     }
+
+    private void OnOpenMediaToggled(object? sender, ToggledEventArgs e) => _vm.SetOpenMediaInApp(e.Value);
 
     private void OnThumbSmallClicked(object? sender, EventArgs e) => SetThumbnailSize(ThumbnailSize.Small);
 

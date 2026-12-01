@@ -18,6 +18,11 @@ public static class MauiProgram
 
         // Sin fuentes propias: se usa la del sistema, que ya cubre los idiomas soportados.
         builder.UseMauiApp<App>();
+#if ANDROID
+        // El video de los visores: un VideoView del sistema (sin bibliotecas de fuera).
+        builder.ConfigureMauiHandlers(handlers =>
+            handlers.AddHandler<Controls.VideoSurface, Platforms.Android.VideoSurfaceHandler>());
+#endif
 
 #if DEBUG
         // Trazas de depuracion solo en Debug (constitucion 17).
@@ -46,8 +51,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<IThumbnailGenerator, Platforms.Android.ThumbnailGenerator>();
         builder.Services.AddSingleton<IStoragePermissionService, Platforms.Android.StoragePermissionService>();
         builder.Services.AddSingleton<IToastService, Platforms.Android.ToastService>();
+        builder.Services.AddTransient<IMediaPlayer, Platforms.Android.AndroidMediaPlayer>();
+        builder.Services.AddSingleton<IScreenService, Platforms.Android.ScreenService>();
 #else
         builder.Services.AddSingleton<IThumbnailGenerator, NoThumbnailGenerator>();
+        builder.Services.AddTransient<IMediaPlayer, NoMediaPlayer>();
+        builder.Services.AddSingleton<IScreenService, NoScreenService>();
 #endif
 
         // Paginas (carpeta Pages): enlace fino con su logica en ViewModels (ver README, Arquitectura).

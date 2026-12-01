@@ -107,4 +107,16 @@
         <Setter Property="Padding" Value="0" />
     </Style>
 
+    <!-- Boton de icono blanco de los visores (galeria y reproductores): grande, para tocarlo bien. -->
+    <Style x:Key="ViewerButton" TargetType="ImageButton">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="WidthRequest" Value="52" />
+        <Setter Property="HeightRequest" Value="52" />
+        <Setter Property="CornerRadius" Value="26" />
+        <Setter Property="Padding" Value="13" />
+        <Setter Property="Aspect" Value="AspectFit" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
 </ResourceDictionary>

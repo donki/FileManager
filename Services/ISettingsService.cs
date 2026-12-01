@@ -20,5 +20,8 @@ public interface ISettingsService
     /// <summary>Tamano de las miniaturas en la lista (mediano por defecto).</summary>
     ThumbnailSize ThumbnailSize { get; set; }
 
+    /// <summary>Fotos, musica y videos se abren con los visores de la app (activado por defecto).</summary>
+    bool OpenMediaInApp { get; set; }
+
     SortMode Sort { get; set; }
 }

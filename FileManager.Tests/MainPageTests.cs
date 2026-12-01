@@ -110,11 +110,12 @@ public sealed class MainPageTests : PageHost
     [Fact]
     public async Task Tocar_un_fichero_lo_abre()
     {
-        var file = Tmp.File("foto.jpg");
+        // Un PDF lo abre otra app (las fotos van a la galeria de la app: ViewerTests).
+        var file = Tmp.File("informe.pdf");
         var page = NewPage();
         await AppearAsync(page);
 
-        Touch(Row(page, Item(page, "foto.jpg"))).RaiseTapped();
+        Touch(Row(page, Item(page, "informe.pdf"))).RaiseTapped();
         await Until(() => Actions.Opened.Count == 1, "abrir el fichero");
 
         Assert.Equal(file, Actions.Opened[0]);
@@ -322,7 +323,7 @@ public sealed class MainPageTests : PageHost
     [Fact]
     public async Task Recientes_tocar_abre_y_mantener_va_a_su_carpeta()
     {
-        var file = Tmp.File("Fotos/playa.jpg");
+        var file = Tmp.File("Fotos/informe.pdf");
         var page = NewPage();
         await AppearAsync(page);
 

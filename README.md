@@ -22,7 +22,8 @@ git clone --recurse-submodules https://github.com/donki/FileManager.git
 - Navegación por carpetas con **ruta de navegación** (breadcrumb) pulsable
 - **Botón atrás** de Android sube una carpeta en lugar de cerrar la aplicación
 - Iconos por tipo de contenido (imagen, vídeo, audio, documento, comprimido, APK…)
-- **Miniaturas** de fotos y vídeos en la lista y en «Últimos ficheros» (se pueden apagar en Configuración)
+- **Miniaturas** de fotos y vídeos en la lista y en «Últimos ficheros», en tres tamaños (pequeño,
+  mediano o grande) o apagadas, desde Configuración
 - Fecha, tamaño y número de elementos de cada entrada
 - Mostrar u ocultar ficheros ocultos
 
@@ -30,7 +31,15 @@ git clone --recurse-submodules https://github.com/donki/FileManager.git
 - **Crear carpeta**, **renombrar**, **copiar**, **mover**, **eliminar**
 - Portapapeles de ficheros: copiar en una carpeta y pegar en otra
 - Resolución de conflictos al pegar: **reemplazar** o **conservar ambos**
-- **Abrir** ficheros con la aplicación asociada del sistema
+- **Abrir** ficheros con la aplicación asociada del sistema, o **«Abrir con…»** desde el menú ⋮
+
+### 🖼️ Fotos, música y vídeos
+- **Galería**: foto a pantalla completa; deslizar para pasar de una a otra de la carpeta, pellizcar o
+  doble toque para ampliar; compartir, información, borrar (con confirmación) y abrir con otra app
+- **Música**: título, barra de progreso que se arrastra, anterior / reproducir-pausa / siguiente dentro
+  de la carpeta; suena con su pantalla abierta (no en segundo plano)
+- **Vídeo**: a pantalla completa, girando la pantalla según el vídeo, con progreso y anterior/siguiente
+- Se puede apagar en Configuración para abrirlo todo con otras apps
 - **Compartir** ficheros y carpetas (en `.zip`), uno o varios a la vez, con cualquier aplicación
 - **Detalles**: nombre, ruta, tipo MIME, tamaño y fecha de modificación
 
@@ -49,12 +58,13 @@ git clone --recurse-submodules https://github.com/donki/FileManager.git
 
 ## 🧪 Pruebas
 
-401 pruebas automatizadas (xUnit), sin dispositivo ni emulador ni ventanas: la lógica de las tres
+533 pruebas automatizadas (xUnit), sin dispositivo ni emulador ni ventanas: la lógica de las tres
 pantallas (`ViewModels/`: navegación, ruta de migas, filtro, búsqueda con cancelación, selección
 múltiple, menús, renombrar, borrar, pegar con conflictos, permiso, idioma, contacto), operaciones de
 ficheros sobre carpetas temporales, memorias (interna y tarjeta SD), validación de nombres,
 portapapeles, comprobación de versión (con un HTTP simulado), tamaños, tipos MIME, iconos,
-miniaturas (qué ficheros, clave de caché, cola con cancelación, cachés en memoria y disco, fallos),
+miniaturas (qué ficheros, clave de caché, cola con cancelación, cachés en memoria y disco, fallos,
+tamaños), visores (tipos, lista de la carpeta, siguiente/anterior, ampliar y deslizar, reproductor),
 categorías, preferencias y traducciones (mismas claves y marcadores en castellano e inglés). Desde
 2026-11-25 también **las páginas de verdad** (XAML compilado y code-behind, con un `Dispatcher` de
 prueba y los diálogos `ModernDialog` contestados por su botón), el Shell (menú y atrás), la App, el
@@ -62,6 +72,7 @@ arranque (`MauiProgram`) y los adaptadores de MAUI (abrir, compartir, navegador,
 
 | Fecha | Pruebas | Cobertura de lo instrumentado | Cobertura sobre toda la app | Tiempo del banco |
 |---|---|---|---|---|
+| 2026-12-01 | 533 (todas pasan) | 93,0 % (incluye `Mobile/Shared`) | **90,4 %** (3442 / 3809 líneas ejecutables)† | ~9 s de pruebas, ~14 s con el arranque de `dotnet test` |
 | 2026-11-27 | 401 (todas pasan) | 91,3 % (incluye `Mobile/Shared`) | **91,9 %** (2560 / 2785 líneas ejecutables)† | ~7 s de pruebas, ~12 s con el arranque de `dotnet test` |
 | 2026-11-25 | 340 (todas pasan) | 90,5 % (incluye `Mobile/Shared`) | **93,8 %** (2296 / 2448 líneas ejecutables)† | ~7 s de pruebas, ~12 s con el arranque de `dotnet test` |
 | 2026-11-25 | 291 (todas pasan) | — | 79,1 % (1912 / 2418 líneas ejecutables)† | — |
@@ -80,7 +91,8 @@ pwsh FileManager.Tests/cobertura.ps1 --detalle     # y la cifra de cada fichero
 
 Lo que queda sin probar es lo que solo existe en Android: `Platforms/Android` (permiso de todos los
 ficheros, márgenes de las barras del sistema, toasts, el generador de miniaturas con `ThumbnailUtils`
-y `BitmapFactory`), compartir con el `FileProvider` nativo, la
+y `BitmapFactory`, los reproductores `MediaPlayer` y `VideoView`, pantalla completa y orientación),
+compartir con el `FileProvider` nativo, la
 lista de memorias que da `GetExternalFilesDirs` (su interpretación sí se prueba) y el enganche de los
 gestos nativos de `ItemTouchBehavior` (las pruebas emiten el toque y la pulsación larga).
 ## 🚀 Instalación
@@ -139,7 +151,8 @@ FileManager/
 ├── ViewModels/            # Lógica de cada pantalla, sin MAUI (se prueba en FileManager.Tests)
 ├── Services/              # Lógica de negocio e interfaces
 ├── Models/                # Entidades de datos
-├── Helpers/               # Utilidades transversales (iconos, MIME, tamaños, DI)
+├── Helpers/               # Utilidades transversales (iconos, MIME, tamaños, DI, visores)
+├── Controls/              # Controles propios (VideoSurface: el vídeo, con su handler en Android)
 ├── Platforms/Android/     # Código nativo: permisos, insets, toasts, manifiesto
 ├── Resources/             # Iconos, splash, estilos
 └── constitution/          # Submódulo: gobernanza canónica (solo lectura, §23)

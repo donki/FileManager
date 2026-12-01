@@ -1,4 +1,5 @@
 using System.Net;
+using FileManager.Helpers;
 using FileManager.Models;
 using FileManager.Services;
 using FileManager.ViewModels;
@@ -14,6 +15,7 @@ public sealed class MemorySettings : ISettingsService
     public SortMode Sort { get; set; }
     public bool ShowThumbnails { get; set; } = true;
     public ThumbnailSize ThumbnailSize { get; set; } = ThumbnailSize.Medium;
+    public bool OpenMediaInApp { get; set; } = true;
 }
 
 /// <summary>
@@ -30,6 +32,7 @@ public sealed class RootedFileSystem(string root) : IFileSystemService
     public Exception? RenameError { get; set; }
     public Exception? PasteError { get; set; }
     public string? DeleteErrorFor { get; set; }
+    public Exception? DeleteError { get; set; }
     public TaskCompletionSource? SearchGate { get; set; }
     public int ListCalls { get; private set; }
     public int SearchCalls { get; private set; }
@@ -80,6 +83,8 @@ public sealed class RootedFileSystem(string root) : IFileSystemService
 
     public async Task<OperationResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
     {
+        if (DeleteError is { } error)
+            throw error;
         var result = await _real.DeleteAsync(paths.Where(p => p != DeleteErrorFor).ToList(), cancellationToken);
         if (DeleteErrorFor is not null && paths.Contains(DeleteErrorFor))
             result.Errors.Add("boom: " + Path.GetFileName(DeleteErrorFor));
@@ -141,6 +146,12 @@ public sealed class FakeView : IMainView
     public void UnfocusSearch() => Unfocused++;
     public Task OpenSettingsAsync() { SettingsOpened++; return Task.CompletedTask; }
     public Task OpenAboutAsync() { AboutOpened++; return Task.CompletedTask; }
+    public List<(MediaKind Kind, IReadOnlyList<FileItem> Items, int Index)> Viewers { get; } = new();
+    public Task OpenViewerAsync(MediaKind kind, IReadOnlyList<FileItem> items, int index)
+    {
+        Viewers.Add((kind, items, index));
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class FakeToast : IToastService
@@ -258,4 +269,58 @@ public sealed class FakeThumbnailGenerator : IThumbnailGenerator
             File.WriteAllBytes(targetPath, new byte[] { 1, 2, 3 });
         return true;
     }
+}
+
+/// <summary>Reproductor de mentira: guarda lo que se le pide y avisa cuando la prueba quiere.</summary>
+public sealed class FakeMediaPlayer : IMediaPlayer
+{
+    public event EventHandler? Prepared;
+    public event EventHandler? Completed;
+    public event EventHandler? Failed;
+
+    public List<string> Opened { get; } = new();
+    public List<TimeSpan> Seeks { get; } = new();
+    public int Plays, Pauses, Disposals;
+    /// <summary>Al abrir, avisa en el acto de que esta listo (o de que falla).</summary>
+    public bool AutoPrepare { get; set; } = true;
+    public bool FailOnOpen { get; set; }
+    public TimeSpan Length { get; set; } = TimeSpan.FromMinutes(3);
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+    public void Open(string path)
+    {
+        Opened.Add(path);
+        IsPlaying = false;
+        Position = TimeSpan.Zero;
+        if (FailOnOpen)
+            Failed?.Invoke(this, EventArgs.Empty);
+        else if (AutoPrepare)
+            Prepared?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RaisePrepared() => Prepared?.Invoke(this, EventArgs.Empty);
+    public void RaiseCompleted() => Completed?.Invoke(this, EventArgs.Empty);
+    public void RaiseFailed() => Failed?.Invoke(this, EventArgs.Empty);
+
+    public void Play() { Plays++; IsPlaying = true; }
+    public void Pause() { Pauses++; IsPlaying = false; }
+    public void SeekTo(TimeSpan position) { Seeks.Add(position); Position = position; }
+    public bool IsPlaying { get; set; }
+    public TimeSpan Position { get; set; }
+    public TimeSpan Duration => Length;
+    public int VideoWidth => Width;
+    public int VideoHeight => Height;
+    public void Dispose() => Disposals++;
+}
+
+/// <summary>Pantalla de mentira: recuerda lo ultimo que se pidio.</summary>
+public sealed class FakeScreen : IScreenService
+{
+    public bool FullScreen, ScreenOn;
+    public ScreenOrientation Orientation;
+    public List<ScreenOrientation> Orientations { get; } = new();
+    public void SetFullScreen(bool fullScreen) => FullScreen = fullScreen;
+    public void SetOrientation(ScreenOrientation orientation) { Orientation = orientation; Orientations.Add(orientation); }
+    public void KeepScreenOn(bool on) => ScreenOn = on;
 }

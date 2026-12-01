@@ -28,6 +28,8 @@ public class SettingsViewModel
         ["ThumbSmallButton"] = "SettingsThumbnailSmall",
         ["ThumbMediumButton"] = "SettingsThumbnailMedium",
         ["ThumbLargeButton"] = "SettingsThumbnailLarge",
+        ["OpenMediaLabel"] = "SettingsOpenMedia",
+        ["OpenMediaHint"] = "SettingsOpenMediaHint",
         ["StorageTitle"] = "SettingsStorage",
         ["PermissionStateLabel"] = "SettingsPermissionState",
         ["PermissionButton"] = "PermissionOpenSettings",
@@ -61,6 +63,14 @@ public class SettingsViewModel
     public bool ShowThumbnails => _settings.ShowThumbnails;
 
     public ThumbnailSize ThumbnailSize => _settings.ThumbnailSize;
+
+    public bool OpenMediaInApp => _settings.OpenMediaInApp;
+
+    public void SetOpenMediaInApp(bool value)
+    {
+        if (!Loading)
+            _settings.OpenMediaInApp = value;
+    }
 
     public bool PermissionGranted => _permissions.HasFullAccess;
 

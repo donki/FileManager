@@ -12,6 +12,7 @@ public class SettingsService : ISettingsService
     private const string SortKey = "sort_mode";
     private const string ShowThumbnailsKey = "show_thumbnails";
     private const string ThumbnailSizeKey = "thumbnail_size";
+    private const string OpenMediaInAppKey = "open_media_in_app";
 
     private readonly ILogger<SettingsService> _logger;
 
@@ -39,6 +40,12 @@ public class SettingsService : ISettingsService
     {
         get => Preferences.Get(ShowThumbnailsKey, true);
         set => Preferences.Set(ShowThumbnailsKey, value);
+    }
+
+    public bool OpenMediaInApp
+    {
+        get => Preferences.Get(OpenMediaInAppKey, true);
+        set => Preferences.Set(OpenMediaInAppKey, value);
     }
 
     public ThumbnailSize ThumbnailSize

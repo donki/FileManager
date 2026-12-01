@@ -4,6 +4,44 @@ Todos los cambios relevantes de este proyecto se registran en este fichero (cons
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2026.12.01.1] — 2026-12-01
+
+### Añadido
+- **Galería de fotos**: al abrir una foto se ve a pantalla completa sobre negro. Deslizar a la
+  izquierda o a la derecha pasa a la siguiente o a la anterior de la carpeta, en el orden de la lista;
+  pellizcar amplía (hasta ×5) y el doble toque amplía o vuelve a la foto entera; ampliada, se arrastra
+  sin salirse de la pantalla. Barras con botones de icono: atrás, anterior, compartir, abrir con otra
+  app, información, borrar (pregunta siempre, aunque esté apagado «Preguntar antes de eliminar») y
+  siguiente. Al borrar se ve la siguiente; si no queda ninguna, se cierra.
+- **Reproductor de música** (mp3, m4a, aac, ogg, opus, flac, wav, amr): título, posición en la
+  carpeta, barra de progreso que se arrastra (o se toca) con los tiempos, y anterior / reproducir-pausa
+  / siguiente en botones grandes. Al acabar una canción sigue con la siguiente de la carpeta;
+  «anterior» con la canción empezada vuelve a su principio.
+- **Reproductor de vídeo** (mp4, m4v, mkv, webm, 3gp, mov, ts): a pantalla completa, con la pantalla
+  girada según el vídeo (apaisado o vertical, contando el giro que guardan los móviles) y sin
+  apagarse; un toque oculta o enseña los controles (progreso, anterior / reproducir-pausa /
+  siguiente, atrás y abrir con otra app). Al salir vuelve todo como estaba.
+- **«Abrir con…»** en el menú ⋮ de fotos, música y vídeos, para usar otra app; si un fichero no se
+  puede reproducir, la app lo dice y ofrece abrirlo con otra.
+- Ajuste **«Abrir fotos, música y vídeos con el visor de la app»** en Configuración › Visualización
+  (activado por defecto); apagado, todo se abre con otras apps como antes.
+- Pruebas: 533 (antes 421): tipos que abre cada visor, lista de la carpeta y su orden (también desde
+  los recientes), siguiente/anterior, tiempos, ampliar/arrastrar/deslizar, reproductor (preparar,
+  pausar, saltar, seguir con la siguiente, fallos, segundo plano, soltar), galería (compartir, borrar,
+  información) y las tres pantallas de verdad con sus botones, gestos y ciclo de vida.
+
+### Notas
+- **Sin reproducción en segundo plano**: la música suena mientras su pantalla está abierta y se pausa
+  al salir de ella o de la app (también con la pantalla apagada). Hacerlo bien pide un servicio en
+  primer plano con notificación y su declaración en Play Console; queda para más adelante.
+- Sin bibliotecas nuevas: la música usa `MediaPlayer` y el vídeo `VideoView`, los dos del sistema
+  (`Platforms/Android`). No hace falta ningún permiso nuevo.
+- Por dentro: la lógica va en `ViewModels/GalleryViewModel.cs`, `ViewModels/PlayerViewModel.cs`,
+  `Helpers/MediaTypes.cs`, `Helpers/ZoomState.cs` y `Services/MediaPlayerBase.cs` (lo común de los dos
+  reproductores del sistema), todo probado; Android solo pone las llamadas al sistema.
+- Cobertura sobre toda la app: 90,4 % (antes 92,2 %); baja por el código de Android que el banco no
+  ejecuta (reproductores, pantalla completa y orientación, ~200 líneas estimadas).
+
 ## [2026.12.01.0] — 2026-12-01
 
 ### Añadido

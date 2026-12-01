@@ -34,6 +34,8 @@ public abstract class PageHost : IDisposable
     protected readonly TempFolder ThumbCache = new();
     protected readonly FakeThumbnailGenerator ThumbGen = new();
     protected readonly ThumbnailService Thumbs;
+    protected readonly FakeMediaPlayer Player = new();
+    protected readonly FakeScreen Screen = new();
     protected readonly ServiceProvider Services;
 
     protected PageHost()
@@ -54,6 +56,8 @@ public abstract class PageHost : IDisposable
             // Sin red: la comprobacion de version recibe siempre «estas al dia».
             .AddSingleton(new UpdateService(Loc, Environment, new HttpClient(StubHttpHandler.Json("{\"version\":\"2000.1.1.0\"}"))))
             .AddSingleton(Thumbs)
+            .AddSingleton<IMediaPlayer>(Player)
+            .AddSingleton<IScreenService>(Screen)
             .AddSingleton<Pages.MainPage>()
             .AddTransient<Pages.SettingsPage>()
             .AddTransient<Pages.AboutPage>()

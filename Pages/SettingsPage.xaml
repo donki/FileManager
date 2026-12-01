@@ -125,6 +125,22 @@
                                     Clicked="OnThumbLargeClicked" />
                         </Grid>
                     </VerticalStackLayout>
+
+                    <BoxView HeightRequest="1"
+                             Color="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}" />
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label x:Name="OpenMediaLabel" Style="{StaticResource BodyText}" />
+                            <Label x:Name="OpenMediaHint" Style="{StaticResource HintText}" />
+                        </VerticalStackLayout>
+                        <Switch x:Name="OpenMediaSwitch"
+                                Grid.Column="1"
+                                VerticalOptions="Center"
+                                OnColor="{StaticResource PrimaryLight}"
+                                ThumbColor="{StaticResource Primary}"
+                                Toggled="OnOpenMediaToggled" />
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 

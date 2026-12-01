@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Reproductor de video a pantalla completa sobre negro. Un toque en el video ensena u oculta los
+     controles; la pantalla gira segun el video (apaisado o vertical). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:FileManager.Controls"
+             x:Class="FileManager.Pages.VideoPlayerPage"
+             Shell.NavBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="Black">
+
+    <Grid RowDefinitions="Auto,*,Auto" BackgroundColor="Black">
+
+        <controls:VideoSurface x:Name="Surface"
+                               Grid.Row="0"
+                               Grid.RowSpan="3"
+                               HorizontalOptions="Fill"
+                               VerticalOptions="Fill" />
+
+        <!-- Capa transparente encima del video para recoger el toque (el video nativo se lo come). -->
+        <BoxView Grid.Row="0" Grid.RowSpan="3" Color="Transparent">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnSurfaceTapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- Barra de arriba: atras, nombre y posicion, abrir con otra app. -->
+        <Grid x:Name="TopBar"
+              Grid.Row="0"
+              ColumnDefinitions="Auto,*,Auto"
+              Padding="8,6"
+              ColumnSpacing="6"
+              BackgroundColor="#99000000">
+            <ImageButton x:Name="BackButton"
+                         Source="ic_arrow_back.png"
+                         Style="{StaticResource ViewerButton}"
+                         Clicked="OnBackClicked" />
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="0">
+                <Label x:Name="TitleLabel"
+                       TextColor="White"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       LineBreakMode="MiddleTruncation"
+                       MaxLines="1" />
+                <Label x:Name="CounterLabel" TextColor="#CCFFFFFF" FontSize="13" />
+            </VerticalStackLayout>
+            <ImageButton x:Name="OpenWithButton"
+                         Grid.Column="2"
+                         Source="ic_open_with_w.png"
+                         Style="{StaticResource ViewerButton}"
+                         Clicked="OnOpenWithClicked" />
+        </Grid>
+
+        <!-- Barra de abajo: progreso con tiempos y anterior / reproducir-pausa / siguiente. -->
+        <VerticalStackLayout x:Name="BottomBar"
+                             Grid.Row="2"
+                             Padding="12,4,12,8"
+                             Spacing="2"
+                             BackgroundColor="#99000000">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                <Label x:Name="PositionLabel" TextColor="White" FontSize="13" VerticalOptions="Center" />
+                <Slider x:Name="ProgressSlider"
+                        Grid.Column="1"
+                        Minimum="0"
+                        Maximum="1"
+                        MinimumTrackColor="White"
+                        MaximumTrackColor="#66FFFFFF"
+                        ThumbColor="White" />
+                <Label x:Name="DurationLabel" Grid.Column="2" TextColor="White" FontSize="13" VerticalOptions="Center" />
+            </Grid>
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="24">
+                <ImageButton x:Name="PreviousButton" Source="ic_skip_previous_w.png" Style="{StaticResource ViewerButton}" />
+                <ImageButton x:Name="PlayButton"
+                             Source="ic_play_w.png"
+                             Style="{StaticResource ViewerButton}"
+                             WidthRequest="64"
+                             HeightRequest="64"
+                             CornerRadius="32"
+                             Padding="16"
+                             BackgroundColor="#33FFFFFF" />
+                <ImageButton x:Name="NextButton" Source="ic_skip_next_w.png" Style="{StaticResource ViewerButton}" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentPage>

@@ -16,6 +16,9 @@ public interface IMainView
     Task OpenSettingsAsync();
 
     Task OpenAboutAsync();
+
+    /// <summary>Abre la galeria o un reproductor con <paramref name="items"/>, empezando por el de <paramref name="index"/>.</summary>
+    Task OpenViewerAsync(MediaKind kind, IReadOnlyList<FileItem> items, int index);
 }
 
 /// <summary>Un tramo de la ruta de migas: su texto, la carpeta a la que lleva y si es la actual.</summary>
@@ -603,7 +606,47 @@ public class MainViewModel
         await OpenFileAsync(item);
     }
 
+    /// <summary>
+    /// Abre un fichero: fotos, musica y videos con los visores de la app (si el ajuste lo deja), con
+    /// los del mismo tipo de la carpeta en el orden de la lista; lo demas, con otra app.
+    /// </summary>
     private async Task OpenFileAsync(FileItem item)
+    {
+        var kind = MediaTypes.KindOf(item);
+        if (_settings.OpenMediaInApp && kind != MediaKind.None)
+        {
+            var (items, index) = MediaTypes.Playlist(await SiblingsAsync(item), item);
+            await _view.OpenViewerAsync(kind, items, index);
+            return;
+        }
+
+        await OpenWithAsync(item);
+    }
+
+    /// <summary>
+    /// La carpeta del fichero tal como se ve: la lista en pantalla si es la suya (con su orden y su
+    /// filtro); si no (un reciente o un resultado de busqueda), se lee la carpeta con el orden elegido.
+    /// </summary>
+    private async Task<IReadOnlyList<FileItem>> SiblingsAsync(FileItem item)
+    {
+        var folder = Path.GetDirectoryName(item.FullPath);
+        if (!SearchActive && folder is not null && SamePath(folder, CurrentPath) && Items.Contains(item))
+            return Items.ToList();
+        if (folder is null)
+            return new[] { item };
+        try
+        {
+            return await _files.ListAsync(folder, _settings.ShowHiddenFiles, _settings.Sort);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not list the folder of {Path}", item.FullPath);
+            return new[] { item };
+        }
+    }
+
+    /// <summary>Abre el fichero con otra app del dispositivo.</summary>
+    private async Task OpenWithAsync(FileItem item)
     {
         try
         {
@@ -692,9 +735,13 @@ public class MainViewModel
     public async Task ItemMenuAsync(FileItem item)
     {
         // Las carpetas tambien se comparten: van comprimidas en un .zip.
-        var options = new[] { _l["Select"], _l["Open"], _l["Share"], _l["Copy"], _l["Cut"], _l["Rename"], _l["Details"], _l["Delete"] };
+        // «Abrir con» (otra app) solo en las fotos, musica y videos, que «Abrir» lleva al visor de la app.
+        var options = new List<string> { _l["Select"], _l["Open"] };
+        if (_settings.OpenMediaInApp && MediaTypes.KindOf(item) != MediaKind.None)
+            options.Add(_l["OpenWith"]);
+        options.AddRange(new[] { _l["Share"], _l["Copy"], _l["Cut"], _l["Rename"], _l["Details"], _l["Delete"] });
 
-        var choice = await _dialogs.ActionSheetAsync(item.Name, _l["Cancel"], options);
+        var choice = await _dialogs.ActionSheetAsync(item.Name, _l["Cancel"], options.ToArray());
 
         if (choice == _l["Select"])
         {
@@ -708,6 +755,10 @@ public class MainViewModel
                 await LoadAsync(item.FullPath);
             else
                 await OpenFileAsync(item);
+        }
+        else if (choice == _l["OpenWith"])
+        {
+            await OpenWithAsync(item);
         }
         else if (choice == _l["Share"])
         {
@@ -807,26 +858,29 @@ public class MainViewModel
     }
 
     /// <summary>Texto de la ficha de detalles de un elemento.</summary>
-    public string DescribeDetails(FileItem item)
+    public string DescribeDetails(FileItem item) => DescribeDetails(item, _l, _files);
+
+    /// <summary>Texto de la ficha de detalles (tambien la usa el boton de informacion de la galeria).</summary>
+    public static string DescribeDetails(FileItem item, ILocalizationService l, IFileSystemService files)
     {
-        var culture = _l.CurrentCulture;
+        var culture = l.CurrentCulture;
         var lines = new List<string>
         {
-            $"{_l["DetailsName"]}: {item.Name}",
-            $"{_l["DetailsPath"]}: {item.FullPath}",
-            $"{_l["DetailsType"]}: {(item.IsDirectory ? _l["TypeFolder"] : DescribeFileType(item))}",
-            $"{_l["DetailsModified"]}: {item.Modified.ToString("F", culture)}"
+            $"{l["DetailsName"]}: {item.Name}",
+            $"{l["DetailsPath"]}: {item.FullPath}",
+            $"{l["DetailsType"]}: {(item.IsDirectory ? l["TypeFolder"] : DescribeFileType(item, l))}",
+            $"{l["DetailsModified"]}: {item.Modified.ToString("F", culture)}"
         };
 
         if (item.IsDirectory)
         {
-            var count = _files.CountEntries(item.FullPath);
+            var count = files.CountEntries(item.FullPath);
             if (count >= 0)
-                lines.Add($"{_l["DetailsContents"]}: {string.Format(culture, _l["FolderItems"], count)}");
+                lines.Add($"{l["DetailsContents"]}: {string.Format(culture, l["FolderItems"], count)}");
         }
         else
         {
-            lines.Add($"{_l["DetailsSize"]}: {SizeFormatter.Format(item.Size, culture)}");
+            lines.Add($"{l["DetailsSize"]}: {SizeFormatter.Format(item.Size, culture)}");
         }
 
         return string.Join("\n\n", lines);
@@ -835,9 +889,9 @@ public class MainViewModel
     private Task ShowDetailsAsync(FileItem item) =>
         _dialogs.AlertAsync(_l["Details"], DescribeDetails(item), _l["Close"]);
 
-    private string DescribeFileType(FileItem item) =>
+    private static string DescribeFileType(FileItem item, ILocalizationService l) =>
         string.IsNullOrEmpty(item.Extension)
-            ? _l["TypeFile"]
+            ? l["TypeFile"]
             : $"{item.Extension.ToUpperInvariant()} · {MimeTypes.ForPath(item.FullPath)}";
 
     private async Task DeleteAsync(FileItem item)

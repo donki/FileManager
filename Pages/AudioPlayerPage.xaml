@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Reproductor de musica: titulo, barra de progreso que se arrastra y anterior / reproducir-pausa /
+     siguiente dentro de la carpeta. Botones grandes con iconos. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="FileManager.Pages.AudioPlayerPage"
+             Shell.NavBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Barra de arriba: atras, posicion en la carpeta y abrir con otra app. -->
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              Padding="8,6"
+              ColumnSpacing="6"
+              BackgroundColor="{StaticResource Primary}">
+            <ImageButton x:Name="BackButton"
+                         Source="ic_arrow_back.png"
+                         Style="{StaticResource ViewerButton}"
+                         Clicked="OnBackClicked" />
+            <Label x:Name="CounterLabel"
+                   Grid.Column="1"
+                   VerticalOptions="Center"
+                   TextColor="White"
+                   FontSize="16"
+                   FontAttributes="Bold" />
+            <ImageButton x:Name="OpenWithButton"
+                         Grid.Column="2"
+                         Source="ic_open_with_w.png"
+                         Style="{StaticResource ViewerButton}"
+                         Clicked="OnOpenWithClicked" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="24" Spacing="20" VerticalOptions="Center">
+
+                <!-- Portada: la nota musical en un cuadrado redondeado grande. -->
+                <Border WidthRequest="180"
+                        HeightRequest="180"
+                        HorizontalOptions="Center"
+                        StrokeThickness="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="28" />
+                    </Border.StrokeShape>
+                    <Image Source="ic_file_audio.png" WidthRequest="96" HeightRequest="96" />
+                </Border>
+
+                <Label x:Name="TitleLabel"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"
+                       LineBreakMode="WordWrap"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                <VerticalStackLayout Spacing="2">
+                    <Slider x:Name="ProgressSlider"
+                            Minimum="0"
+                            Maximum="1"
+                            MinimumTrackColor="{StaticResource Primary}"
+                            ThumbColor="{StaticResource Primary}" />
+                    <Grid ColumnDefinitions="*,*" Padding="4,0">
+                        <Label x:Name="PositionLabel" Style="{StaticResource HintText}" FontSize="14" />
+                        <Label x:Name="DurationLabel" Grid.Column="1" Style="{StaticResource HintText}" FontSize="14" HorizontalTextAlignment="End" />
+                    </Grid>
+                </VerticalStackLayout>
+
+                <HorizontalStackLayout HorizontalOptions="Center" Spacing="28">
+                    <ImageButton x:Name="PreviousButton"
+                                 Source="ic_skip_previous_w.png"
+                                 WidthRequest="60"
+                                 HeightRequest="60"
+                                 CornerRadius="30"
+                                 Padding="16"
+                                 VerticalOptions="Center"
+                                 BackgroundColor="{StaticResource PrimaryDark}" />
+                    <ImageButton x:Name="PlayButton"
+                                 Source="ic_play_w.png"
+                                 WidthRequest="84"
+                                 HeightRequest="84"
+                                 CornerRadius="42"
+                                 Padding="22"
+                                 VerticalOptions="Center"
+                                 BackgroundColor="{StaticResource Primary}" />
+                    <ImageButton x:Name="NextButton"
+                                 Source="ic_skip_next_w.png"
+                                 WidthRequest="60"
+                                 HeightRequest="60"
+                                 CornerRadius="30"
+                                 Padding="16"
+                                 VerticalOptions="Center"
+                                 BackgroundColor="{StaticResource PrimaryDark}" />
+                </HorizontalStackLayout>
+
+                <Label x:Name="BackgroundHint"
+                       Style="{StaticResource HintText}"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+
+</ContentPage>
