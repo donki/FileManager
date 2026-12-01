@@ -4,6 +4,29 @@ Todos los cambios relevantes de este proyecto se registran en este fichero (cons
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2026.12.01.0] — 2026-12-01
+
+### Añadido
+- **Tamaño de las miniaturas** en Configuración › Visualización: Pequeño (44 dp, el de antes),
+  Mediano (72 dp, por defecto) y Grande (110 dp), con tres botones con la foto cada vez más grande.
+  Se aplica en el acto al volver a la lista, sin reiniciar. Con las miniaturas apagadas el ajuste se
+  atenúa y no se toca. Pedido por un usuario que ve mal de cerca.
+- Con Mediano y Grande la fila crece y el nombre cabe en dos líneas (cortado por el final); con
+  Grande también los detalles. Las carpetas y los demás ficheros llevan su pastilla redonda algo más
+  grande (44, 48 y 56 dp) centrada en el mismo hueco que la miniatura, para que los nombres queden
+  alineados; la marca de vídeo y la casilla de selección crecen con ella. La franja de «Últimos
+  ficheros» usa el mismo tamaño (en Grande la miniatura llena la tarjeta).
+- Pruebas: 421 (antes 401): medidas de cada tamaño, recursos que se publican, ajuste guardado y a
+  salvo de valores corruptos, botones de Configuración y la lista que cambia de tamaño al volver.
+
+### Cambiado
+- Las miniaturas en disco pasan de 128 a **256 px** de lado, para que en Grande no se vean borrosas.
+  El lado va en la clave de la caché: las de 128 px no se reutilizan y la limpieza de la caché las
+  acaba borrando.
+- Por dentro: las medidas salen de `Helpers/ThumbnailLayout.cs` y la página las publica como recursos
+  dinámicos, así que cambian en todas las filas sin rehacer la lista.
+- Cobertura sobre toda la app: 92,2 % (antes 91,9 %).
+
 ## [2026.11.27.0] — 2026-11-27
 
 ### Añadido

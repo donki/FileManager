@@ -17,5 +17,8 @@ public interface ISettingsService
     /// <summary>Fotos y videos con su miniatura en la lista en vez del icono (activado por defecto).</summary>
     bool ShowThumbnails { get; set; }
 
+    /// <summary>Tamano de las miniaturas en la lista (mediano por defecto).</summary>
+    ThumbnailSize ThumbnailSize { get; set; }
+
     SortMode Sort { get; set; }
 }

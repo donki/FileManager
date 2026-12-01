@@ -1,4 +1,5 @@
 using FileManager.Helpers;
+using FileManager.Models;
 using FileManager.Services;
 using FileManager.ViewModels;
 using Microsoft.Extensions.Logging;
@@ -44,6 +45,7 @@ public partial class SettingsPage : ContentPage
             ShowHiddenSwitch.IsToggled = _vm.ShowHiddenFiles;
             ConfirmDeleteSwitch.IsToggled = _vm.ConfirmDelete;
             ShowThumbnailsSwitch.IsToggled = _vm.ShowThumbnails;
+            DrawThumbnailSize();
             PermissionStateValue.Text = _vm.PermissionStateText;
             PermissionStateValue.TextColor = (Color)Application.Current!.Resources[_vm.PermissionGranted ? "Success" : "Danger"];
         }
@@ -51,6 +53,18 @@ public partial class SettingsPage : ContentPage
         {
             _vm.Loading = false;
         }
+    }
+
+    /// <summary>El tamano elegido con el estilo primario; apagadas las miniaturas, el bloque se atenua y no se toca.</summary>
+    private void DrawThumbnailSize()
+    {
+        var size = _vm.ThumbnailSize;
+        ThumbSmallButton.Style = LookupStyle(size == ThumbnailSize.Small ? "PrimaryButton" : "OutlineButton");
+        ThumbMediumButton.Style = LookupStyle(size == ThumbnailSize.Medium ? "PrimaryButton" : "OutlineButton");
+        ThumbLargeButton.Style = LookupStyle(size == ThumbnailSize.Large ? "PrimaryButton" : "OutlineButton");
+        var enabled = _vm.ShowThumbnails;
+        ThumbnailSizeBlock.Opacity = enabled ? 1 : 0.5;
+        ThumbSmallButton.IsEnabled = ThumbMediumButton.IsEnabled = ThumbLargeButton.IsEnabled = enabled;
     }
 
     private static Style? LookupStyle(string key)
@@ -71,7 +85,24 @@ public partial class SettingsPage : ContentPage
 
     private void OnConfirmDeleteToggled(object? sender, ToggledEventArgs e) => _vm.SetConfirmDelete(e.Value);
 
-    private void OnShowThumbnailsToggled(object? sender, ToggledEventArgs e) => _vm.SetShowThumbnails(e.Value);
+    private void OnShowThumbnailsToggled(object? sender, ToggledEventArgs e)
+    {
+        _vm.SetShowThumbnails(e.Value);
+        if (!_vm.Loading)
+            DrawThumbnailSize();
+    }
+
+    private void OnThumbSmallClicked(object? sender, EventArgs e) => SetThumbnailSize(ThumbnailSize.Small);
+
+    private void OnThumbMediumClicked(object? sender, EventArgs e) => SetThumbnailSize(ThumbnailSize.Medium);
+
+    private void OnThumbLargeClicked(object? sender, EventArgs e) => SetThumbnailSize(ThumbnailSize.Large);
+
+    private void SetThumbnailSize(ThumbnailSize size)
+    {
+        if (_vm.SetThumbnailSize(size))
+            DrawThumbnailSize();
+    }
 
     private async void OnPermissionClicked(object? sender, EventArgs e) => await _vm.RequestPermissionAsync(_dialogs);
 

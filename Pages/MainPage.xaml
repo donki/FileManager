@@ -196,42 +196,55 @@
                                                     <helpers:ItemTouchBehavior Tapped="OnRecentTapped"
                                                                                LongPressed="OnRecentLongPressed" />
                                                 </VerticalStackLayout.Behaviors>
-                                                <Grid WidthRequest="44" HeightRequest="44" HorizontalOptions="Start">
+                                                <!-- Hueco del tamano elegido (ThumbnailLayout): la miniatura lo llena y la pastilla del
+                                                     icono va a la izquierda, centrada en alto. -->
+                                                <Grid WidthRequest="{DynamicResource ThumbSlot}"
+                                                      HeightRequest="{DynamicResource ThumbSlot}"
+                                                      HorizontalOptions="Start">
                                                     <Border StrokeThickness="0"
+                                                            WidthRequest="{DynamicResource IconTileSize}"
+                                                            HeightRequest="{DynamicResource IconTileSize}"
+                                                            HorizontalOptions="Start"
+                                                            VerticalOptions="Center"
                                                             IsVisible="{Binding ShowIcon}"
                                                             BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
                                                         <Border.StrokeShape>
-                                                            <RoundRectangle CornerRadius="22" />
+                                                            <RoundRectangle CornerRadius="{DynamicResource IconTileCorner}" />
                                                         </Border.StrokeShape>
                                                         <Image Source="{Binding Icon}"
-                                                               WidthRequest="24"
-                                                               HeightRequest="24"
+                                                               WidthRequest="{DynamicResource IconGlyphSize}"
+                                                               HeightRequest="{DynamicResource IconGlyphSize}"
                                                                Aspect="AspectFit"
                                                                HorizontalOptions="Center"
                                                                VerticalOptions="Center" />
                                                     </Border>
-                                                    <!-- Miniatura de foto o video: cuadrado redondeado que llena la pastilla. -->
+                                                    <!-- Miniatura de foto o video: cuadrado redondeado que llena el hueco. -->
                                                     <Border StrokeThickness="0"
+                                                            WidthRequest="{DynamicResource ThumbSize}"
+                                                            HeightRequest="{DynamicResource ThumbSize}"
+                                                            HorizontalOptions="Start"
                                                             IsVisible="{Binding HasThumbnail}"
                                                             BindingContextChanged="OnThumbnailBound"
                                                             BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
                                                         <Border.StrokeShape>
-                                                            <RoundRectangle CornerRadius="12" />
+                                                            <RoundRectangle CornerRadius="{DynamicResource ThumbCorner}" />
                                                         </Border.StrokeShape>
                                                         <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
                                                     </Border>
-                                                    <Border WidthRequest="18"
-                                                            HeightRequest="18"
-                                                            Margin="0,0,2,2"
+                                                    <Border WidthRequest="{DynamicResource BadgeSize}"
+                                                            HeightRequest="{DynamicResource BadgeSize}"
+                                                            Margin="0,0,3,3"
                                                             StrokeThickness="0"
                                                             HorizontalOptions="End"
                                                             VerticalOptions="End"
                                                             IsVisible="{Binding ShowVideoBadge}"
                                                             BackgroundColor="#99000000">
                                                         <Border.StrokeShape>
-                                                            <RoundRectangle CornerRadius="9" />
+                                                            <RoundRectangle CornerRadius="{DynamicResource BadgeCorner}" />
                                                         </Border.StrokeShape>
-                                                        <Image Source="ic_play_w.png" WidthRequest="12" HeightRequest="12" />
+                                                        <Image Source="ic_play_w.png"
+                                                               WidthRequest="{DynamicResource BadgeGlyphSize}"
+                                                               HeightRequest="{DynamicResource BadgeGlyphSize}" />
                                                     </Border>
                                                 </Grid>
                                                 <Label Text="{Binding Name}"
@@ -268,83 +281,92 @@
                                                                    LongPressed="OnItemLongPressed" />
                                     </Grid.Behaviors>
 
-                                    <Border Grid.Column="0"
-                                            WidthRequest="44"
-                                            HeightRequest="44"
-                                            StrokeThickness="0"
-                                            VerticalOptions="Center"
-                                            IsVisible="{Binding ShowIcon}"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="22" />
-                                        </Border.StrokeShape>
-                                        <Image Source="{Binding Icon}"
-                                               WidthRequest="24"
-                                               HeightRequest="24"
-                                               Aspect="AspectFit"
-                                               HorizontalOptions="Center"
-                                               VerticalOptions="Center" />
-                                    </Border>
+                                    <!-- Columna del icono: un hueco del tamano elegido (ThumbnailLayout), igual en todas las
+                                         filas para que los nombres queden alineados. Capas: pastilla del
+                                         icono (centrada), miniatura (llena el hueco), marca de video y
+                                         casilla de seleccion. -->
+                                    <Grid Grid.Column="0"
+                                          WidthRequest="{DynamicResource ThumbSlot}"
+                                          VerticalOptions="Center">
+                                        <Border WidthRequest="{DynamicResource IconTileSize}"
+                                                HeightRequest="{DynamicResource IconTileSize}"
+                                                StrokeThickness="0"
+                                                HorizontalOptions="Center"
+                                                VerticalOptions="Center"
+                                                IsVisible="{Binding ShowIcon}"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="{DynamicResource IconTileCorner}" />
+                                            </Border.StrokeShape>
+                                            <Image Source="{Binding Icon}"
+                                                   WidthRequest="{DynamicResource IconGlyphSize}"
+                                                   HeightRequest="{DynamicResource IconGlyphSize}"
+                                                   Aspect="AspectFit"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center" />
+                                        </Border>
 
-                                    <!-- Miniatura de foto o video (cuadrado redondeado que llena la pastilla). Se pide
-                                         al enlazar la fila con su elemento y se suelta al reciclarla para otro. -->
-                                    <Border Grid.Column="0"
-                                            WidthRequest="44"
-                                            HeightRequest="44"
-                                            StrokeThickness="0"
-                                            VerticalOptions="Center"
-                                            IsVisible="{Binding HasThumbnail}"
-                                            BindingContextChanged="OnThumbnailBound"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="12" />
-                                        </Border.StrokeShape>
-                                        <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
-                                    </Border>
-                                    <Border Grid.Column="0"
-                                            WidthRequest="18"
-                                            HeightRequest="18"
-                                            Margin="0,0,2,4"
-                                            StrokeThickness="0"
-                                            HorizontalOptions="End"
-                                            VerticalOptions="End"
-                                            IsVisible="{Binding ShowVideoBadge}"
-                                            BackgroundColor="#99000000">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="9" />
-                                        </Border.StrokeShape>
-                                        <Image Source="ic_play_w.png" WidthRequest="12" HeightRequest="12" />
-                                    </Border>
+                                        <!-- Miniatura de foto o video (cuadrado redondeado que llena el hueco). Se pide
+                                             al enlazar la fila con su elemento y se suelta al reciclarla para otro. -->
+                                        <Border WidthRequest="{DynamicResource ThumbSize}"
+                                                HeightRequest="{DynamicResource ThumbSize}"
+                                                StrokeThickness="0"
+                                                VerticalOptions="Center"
+                                                IsVisible="{Binding HasThumbnail}"
+                                                BindingContextChanged="OnThumbnailBound"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource IconTileLight}, Dark={StaticResource IconTileDark}}">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="{DynamicResource ThumbCorner}" />
+                                            </Border.StrokeShape>
+                                            <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
+                                        </Border>
+                                        <Border WidthRequest="{DynamicResource BadgeSize}"
+                                                HeightRequest="{DynamicResource BadgeSize}"
+                                                Margin="0,0,3,3"
+                                                StrokeThickness="0"
+                                                HorizontalOptions="End"
+                                                VerticalOptions="End"
+                                                IsVisible="{Binding ShowVideoBadge}"
+                                                BackgroundColor="#99000000">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="{DynamicResource BadgeCorner}" />
+                                            </Border.StrokeShape>
+                                            <Image Source="ic_play_w.png"
+                                                   WidthRequest="{DynamicResource BadgeGlyphSize}"
+                                                   HeightRequest="{DynamicResource BadgeGlyphSize}" />
+                                        </Border>
 
-                                    <!-- Casilla de selección múltiple: círculo con ✓ sobre el icono. -->
-                                    <Border Grid.Column="0"
-                                            WidthRequest="44"
-                                            HeightRequest="44"
-                                            StrokeThickness="0"
-                                            VerticalOptions="Center"
-                                            IsVisible="{Binding IsSelected}"
-                                            BackgroundColor="{StaticResource Primary}">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="22" />
-                                        </Border.StrokeShape>
-                                        <Label Text="✓"
-                                               FontSize="22"
-                                               FontAttributes="Bold"
-                                               TextColor="{StaticResource White}"
-                                               HorizontalOptions="Center"
-                                               VerticalOptions="Center" />
-                                    </Border>
+                                        <!-- Casilla de selección múltiple: círculo con ✓ sobre el icono. -->
+                                        <Border WidthRequest="{DynamicResource IconTileSize}"
+                                                HeightRequest="{DynamicResource IconTileSize}"
+                                                StrokeThickness="0"
+                                                HorizontalOptions="Center"
+                                                VerticalOptions="Center"
+                                                IsVisible="{Binding IsSelected}"
+                                                BackgroundColor="{StaticResource Primary}">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="{DynamicResource IconTileCorner}" />
+                                            </Border.StrokeShape>
+                                            <Label Text="✓"
+                                                   FontSize="22"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{StaticResource White}"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center" />
+                                        </Border>
+                                    </Grid>
 
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <!-- Con miniaturas mas grandes la fila es mas alta y caben mas lineas. -->
                                         <Label Text="{Binding Name}"
                                                FontSize="15"
-                                               LineBreakMode="MiddleTruncation"
-                                               MaxLines="1"
+                                               LineBreakMode="{DynamicResource NameBreakMode}"
+                                               MaxLines="{DynamicResource NameMaxLines}"
                                                TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
                                         <Label Text="{Binding Details}"
                                                Style="{StaticResource HintText}"
                                                LineBreakMode="TailTruncation"
-                                               MaxLines="1" />
+                                               MaxLines="{DynamicResource DetailMaxLines}" />
                                     </VerticalStackLayout>
 
                                     <Button Grid.Column="2"

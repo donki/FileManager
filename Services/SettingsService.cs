@@ -11,6 +11,7 @@ public class SettingsService : ISettingsService
     private const string ConfirmDeleteKey = "confirm_delete";
     private const string SortKey = "sort_mode";
     private const string ShowThumbnailsKey = "show_thumbnails";
+    private const string ThumbnailSizeKey = "thumbnail_size";
 
     private readonly ILogger<SettingsService> _logger;
 
@@ -38,6 +39,22 @@ public class SettingsService : ISettingsService
     {
         get => Preferences.Get(ShowThumbnailsKey, true);
         set => Preferences.Set(ShowThumbnailsKey, value);
+    }
+
+    public ThumbnailSize ThumbnailSize
+    {
+        get
+        {
+            var stored = Preferences.Get(ThumbnailSizeKey, (int)ThumbnailSize.Medium);
+            if (!Enum.IsDefined(typeof(ThumbnailSize), stored))
+            {
+                _logger.LogWarning("Discarding unknown stored thumbnail size {Value}", stored);
+                return ThumbnailSize.Medium;
+            }
+
+            return (ThumbnailSize)stored;
+        }
+        set => Preferences.Set(ThumbnailSizeKey, (int)value);
     }
 
     public SortMode Sort

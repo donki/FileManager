@@ -1,3 +1,4 @@
+using FileManager.Models;
 using FileManager.Services;
 using Microsoft.Extensions.Logging;
 
@@ -22,6 +23,11 @@ public class SettingsViewModel
         ["ConfirmDeleteHint"] = "SettingsConfirmDeleteHint",
         ["ShowThumbnailsLabel"] = "SettingsShowThumbnails",
         ["ShowThumbnailsHint"] = "SettingsShowThumbnailsHint",
+        ["ThumbnailSizeLabel"] = "SettingsThumbnailSize",
+        ["ThumbnailSizeHint"] = "SettingsThumbnailSizeHint",
+        ["ThumbSmallButton"] = "SettingsThumbnailSmall",
+        ["ThumbMediumButton"] = "SettingsThumbnailMedium",
+        ["ThumbLargeButton"] = "SettingsThumbnailLarge",
         ["StorageTitle"] = "SettingsStorage",
         ["PermissionStateLabel"] = "SettingsPermissionState",
         ["PermissionButton"] = "PermissionOpenSettings",
@@ -54,6 +60,8 @@ public class SettingsViewModel
 
     public bool ShowThumbnails => _settings.ShowThumbnails;
 
+    public ThumbnailSize ThumbnailSize => _settings.ThumbnailSize;
+
     public bool PermissionGranted => _permissions.HasFullAccess;
 
     public string PermissionStateText => PermissionGranted ? _l["SettingsPermissionOk"] : _l["SettingsPermissionKo"];
@@ -85,6 +93,16 @@ public class SettingsViewModel
     {
         if (!Loading)
             _settings.ShowThumbnails = value;
+    }
+
+    /// <summary>Cambia y guarda el tamano de las miniaturas. True si ha cambiado (la pagina repinta los botones).</summary>
+    public bool SetThumbnailSize(ThumbnailSize size)
+    {
+        if (Loading || size == _settings.ThumbnailSize)
+            return false;
+
+        _settings.ThumbnailSize = size;
+        return true;
     }
 
     public async Task RequestPermissionAsync(IDialogService dialogs)

@@ -68,7 +68,7 @@ public sealed class ThumbnailRulesTests
         Assert.NotEqual(key, Thumbnails.CacheKey("/sdcard/b.jpg", 1234, when));
         Assert.NotEqual(key, Thumbnails.CacheKey("/sdcard/a.jpg", 1235, when));
         Assert.NotEqual(key, Thumbnails.CacheKey("/sdcard/a.jpg", 1234, when.AddSeconds(1)));
-        Assert.NotEqual(key, Thumbnails.CacheKey("/sdcard/a.jpg", 1234, when, 256));
+        Assert.NotEqual(key, Thumbnails.CacheKey("/sdcard/a.jpg", 1234, when, 128));
         // La misma hora en otra zona es el mismo instante: misma clave.
         Assert.Equal(key, Thumbnails.CacheKey("/sdcard/a.jpg", 1234, new DateTimeOffset(when).ToOffset(TimeSpan.FromHours(2)).UtcDateTime));
     }
@@ -195,8 +195,8 @@ public sealed class ThumbnailServiceTests : IDisposable
         _service.Request(video);
         await Until(() => photo.HasThumbnail && video.HasThumbnail, "las dos miniaturas");
 
-        Assert.Contains("foto.jpg:image:128", _generator.Made);
-        Assert.Contains("clip.mp4:video:128", _generator.Made);
+        Assert.Contains("foto.jpg:image:256", _generator.Made);
+        Assert.Contains("clip.mp4:video:256", _generator.Made);
         Assert.Equal(Path.Combine(_cache.Path, Thumbnails.CacheKey(photo) + ".thumb"), photo.ThumbnailPath);
         Assert.True(System.IO.File.Exists(photo.ThumbnailPath));
         Assert.Empty(CacheFiles("*.tmp"));
@@ -450,7 +450,7 @@ public sealed class ThumbnailServiceTests : IDisposable
         await Until(() => _service.PendingCount == 0 && _generator.Made.Count == 3, "que acabe");
 
         var made = _generator.Made.Skip(1).ToList();
-        Assert.Equal(new[] { "f3.jpg:image:128", "f5.jpg:image:128" }, made);
+        Assert.Equal(new[] { "f3.jpg:image:256", "f5.jpg:image:256" }, made);
         Assert.All(waiting.Take(2).Append(waiting[3]), w => Assert.True(w.ShowIcon));
     }
 

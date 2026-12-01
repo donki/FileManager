@@ -17,6 +17,7 @@ public partial class MainPage : ContentPage, IMainView
     private readonly UpdateService _update;
     private readonly MainViewModel _vm;
     private readonly ThumbnailService _thumbnails;
+    private readonly ISettingsService _settings;
     private IReadOnlyList<Crumb>? _drawnBreadcrumb;
 
     public MainPage(
@@ -37,6 +38,8 @@ public partial class MainPage : ContentPage, IMainView
         _update = update;
         _dialogs = new PageDialogService(this);
         _thumbnails = thumbnails;
+        _settings = settings;
+        ApplyThumbnailLayout();
         // Las miniaturas se hacen en segundo plano y se ponen en la fila desde el hilo de la interfaz.
         _thumbnails.Post = action => Dispatcher.Dispatch(action);
         _vm = new MainViewModel(files, clipboard, actions, settings, localization, permissions, toast, _dialogs, this, logger);
@@ -66,6 +69,8 @@ public partial class MainPage : ContentPage, IMainView
         }
 
         PageTexts.Apply(this, MainViewModel.StaticTexts, _l);
+        // Al volver de Configuracion: el tamano de las miniaturas se aplica en el acto a todas las filas.
+        ApplyThumbnailLayout();
 
         // Comprobacion de version al arrancar (constitucion 15): no bloqueante y silenciosa si ya se
         // esta al dia. El propio servicio solo comprueba una vez por sesion.
@@ -80,6 +85,10 @@ public partial class MainPage : ContentPage, IMainView
         if (Window is not null)
             Window.Resumed -= OnWindowResumed;
     }
+
+    /// <summary>Medidas de la columna del icono segun el tamano de miniatura elegido (recursos dinamicos de la pagina).</summary>
+    private void ApplyThumbnailLayout() =>
+        ThumbnailLayout.For(_settings.ThumbnailSize, _settings.ShowThumbnails).Apply(Resources);
 
     private void OnWindowResumed(object? sender, EventArgs e) =>
         Dispatcher.Dispatch(async () => await _vm.RefreshAccessAsync());

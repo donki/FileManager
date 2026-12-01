@@ -13,6 +13,7 @@ public sealed class MemorySettings : ISettingsService
     public bool ConfirmDelete { get; set; } = true;
     public SortMode Sort { get; set; }
     public bool ShowThumbnails { get; set; } = true;
+    public ThumbnailSize ThumbnailSize { get; set; } = ThumbnailSize.Medium;
 }
 
 /// <summary>

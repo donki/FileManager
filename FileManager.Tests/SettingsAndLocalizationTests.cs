@@ -80,6 +80,7 @@ public sealed class LocalizationServiceTests : IDisposable
         public bool ShowHiddenFiles { get; set; }
         public bool ConfirmDelete { get; set; }
         public bool ShowThumbnails { get; set; }
+        public ThumbnailSize ThumbnailSize { get; set; }
         public SortMode Sort { get; set; }
     }
 

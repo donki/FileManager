@@ -90,6 +90,41 @@
                                 ThumbColor="{StaticResource Primary}"
                                 Toggled="OnShowThumbnailsToggled" />
                     </Grid>
+
+                    <!-- Tamano de las miniaturas: tres botones con la foto cada vez mas grande; el activo
+                         con el estilo primario. Con las miniaturas apagadas no se pueden tocar. -->
+                    <VerticalStackLayout x:Name="ThumbnailSizeBlock" Spacing="8">
+                        <VerticalStackLayout Spacing="2">
+                            <Label x:Name="ThumbnailSizeLabel" Style="{StaticResource BodyText}" />
+                            <Label x:Name="ThumbnailSizeHint" Style="{StaticResource HintText}" />
+                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Button Grid.Column="0"
+                                    x:Name="ThumbSmallButton"
+                                    ImageSource="ic_thumb_small.png"
+                                    ContentLayout="Top,4"
+                                    FontSize="13"
+                                    LineBreakMode="WordWrap"
+                                    Padding="4,8"
+                                    Clicked="OnThumbSmallClicked" />
+                            <Button Grid.Column="1"
+                                    x:Name="ThumbMediumButton"
+                                    ImageSource="ic_thumb_medium.png"
+                                    ContentLayout="Top,4"
+                                    FontSize="13"
+                                    LineBreakMode="WordWrap"
+                                    Padding="4,8"
+                                    Clicked="OnThumbMediumClicked" />
+                            <Button Grid.Column="2"
+                                    x:Name="ThumbLargeButton"
+                                    ImageSource="ic_thumb_large.png"
+                                    ContentLayout="Top,4"
+                                    FontSize="13"
+                                    LineBreakMode="WordWrap"
+                                    Padding="4,8"
+                                    Clicked="OnThumbLargeClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 

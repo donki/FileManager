@@ -10,8 +10,12 @@ namespace FileManager.Helpers;
 /// </summary>
 public static class Thumbnails
 {
-    /// <summary>Lado de la miniatura en pixeles: la pastilla mide 44 dp, unos 132 px en una pantalla xxhdpi.</summary>
-    public const int SizePx = 128;
+    /// <summary>
+    /// Lado de la miniatura en pixeles. Vale para el tamano grande (110 dp, unos 330 px en xxhdpi, que se
+    /// ve bien con 256 px recortados al centro) y los demas la reducen. Va en la clave de la cache: las
+    /// de 128 px de la version anterior no se reutilizan y la limpieza de la cache las acaba borrando.
+    /// </summary>
+    public const int SizePx = 256;
 
     // Solo lo que decodifican BitmapFactory/ImageDecoder: SVG, TIFF o ICO se quedan con su icono.
     private static readonly HashSet<string> Images = new(StringComparer.OrdinalIgnoreCase)
