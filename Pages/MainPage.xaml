@@ -464,8 +464,7 @@
                            VerticalOptions="Center"
                            FontSize="14"
                            TextColor="{StaticResource White}"
-                           LineBreakMode="MiddleTruncation"
-                           MaxLines="2" />
+                           LineBreakMode="WordWrap" />
                     <ImageButton x:Name="TransferCancelButton"
                                  Grid.Column="1"
                                  Source="ic_close_w.png"

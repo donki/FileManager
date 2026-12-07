@@ -16,8 +16,8 @@
     <ApplicationId>com.socratic.filemanager</ApplicationId>
 
     <!-- Versions (constitucion 6: ambos valores en sincronia) -->
-    <ApplicationDisplayVersion>2026.12.06.00</ApplicationDisplayVersion>
-    <ApplicationVersion>2026120600</ApplicationVersion>
+    <ApplicationDisplayVersion>2026.12.07.00</ApplicationDisplayVersion>
+    <ApplicationVersion>2026120700</ApplicationVersion>
 
     <!-- Accept Android SDK Licenses -->
     <AcceptAndroidSDKLicenses>true</AcceptAndroidSDKLicenses>

@@ -4,7 +4,7 @@ Todos los cambios relevantes de este proyecto se registran en este fichero (cons
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [2026.12.06.00] — 2026-12-06
+## [2026.12.07.00] — 2026-12-07
 
 ### Corregido
 - **«La aplicación no responde» (ANR) al abrir un fichero grande con otra app** (Play Console, dos
@@ -73,7 +73,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   primer plano con notificación y su declaración en Play Console; queda para más adelante.
 - Sin bibliotecas nuevas: la música usa `MediaPlayer` y el vídeo `VideoView`, los dos del sistema
   (`Platforms/Android`). No hace falta ningún permiso nuevo. *(Sustituidos por ExoPlayer en la
-  2026.12.06.00.)*
+  2026.12.07.00.)*
 - Por dentro: la lógica va en `ViewModels/GalleryViewModel.cs`, `ViewModels/PlayerViewModel.cs`,
   `Helpers/MediaTypes.cs`, `Helpers/ZoomState.cs` y `Services/MediaPlayerBase.cs` (lo común de los dos
   reproductores del sistema), todo probado; Android solo pone las llamadas al sistema.
