@@ -3,8 +3,8 @@ using FileManager.Services;
 namespace FileManager.Controls;
 
 /// <summary>
-/// Donde se ve el video. En Android su handler pone un <c>VideoView</c> (que ya respeta el giro y la
-/// proporcion del video) y le da a este control el reproductor (<see cref="Engine"/>); el control lo
+/// Donde se ve el video. En Android su handler pone un <c>PlayerView</c> de Media3 (que ya respeta el
+/// giro y la proporcion del video) y le da a este control el reproductor ExoPlayer (<see cref="Engine"/>); el control lo
 /// ofrece como <see cref="IMediaPlayer"/> a la logica del reproductor. Lo que se pide antes de que
 /// haya handler (abrir el fichero) se guarda y se hace al conectarse.
 /// </summary>
@@ -74,6 +74,8 @@ public sealed class VideoSurface : View, IMediaPlayer
     public int VideoWidth => _engine?.VideoWidth ?? 0;
 
     public int VideoHeight => _engine?.VideoHeight ?? 0;
+
+    public string? UnsupportedFormat => _engine?.UnsupportedFormat;
 
     /// <summary>Al salir del reproductor: suelta el de la plataforma.</summary>
     public void Dispose()

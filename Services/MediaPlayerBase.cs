@@ -1,8 +1,7 @@
 namespace FileManager.Services;
 
 /// <summary>
-/// Lo comun de los reproductores de la plataforma (musica con <c>MediaPlayer</c> y video con
-/// <c>VideoView</c>): nada se toca hasta que el fichero esta preparado, los avisos y el tamano del
+/// Lo comun de los reproductores de la plataforma (ExoPlayer, para musica y video): nada se toca hasta que el fichero esta preparado, los avisos y el tamano del
 /// video ya girado. Las clases de Android solo hacen las llamadas al sistema (los metodos
 /// <c>...Core</c>) y avisan con <see cref="OnPrepared"/>, <see cref="OnCompleted"/> y
 /// <see cref="OnError"/>.
@@ -22,12 +21,15 @@ public abstract class MediaPlayerBase : IMediaPlayer
 
     public int VideoHeight { get; private set; }
 
+    public string? UnsupportedFormat { get; private set; }
+
     public void Open(string path)
     {
         if (_disposed)
             return;
         IsPrepared = false;
         VideoWidth = VideoHeight = 0;
+        UnsupportedFormat = null;
         try
         {
             OpenCore(path);
@@ -88,12 +90,16 @@ public abstract class MediaPlayerBase : IMediaPlayer
             Completed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>No se puede reproducir: se suelta lo que hubiera y se avisa.</summary>
-    protected void OnError(Exception? error = null)
+    /// <summary>
+    /// No se puede reproducir: se suelta lo que hubiera y se avisa. <paramref name="unsupportedFormat"/>,
+    /// si es porque el dispositivo no sabe descodificar ese formato.
+    /// </summary>
+    protected void OnError(Exception? error = null, string? unsupportedFormat = null)
     {
         if (_disposed)
             return;
         IsPrepared = false;
+        UnsupportedFormat = unsupportedFormat;
         LogError(error);
         ReleaseCore();
         Failed?.Invoke(this, EventArgs.Empty);

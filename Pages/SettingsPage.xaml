@@ -141,6 +141,36 @@
                                 ThumbColor="{StaticResource Primary}"
                                 Toggled="OnOpenMediaToggled" />
                     </Grid>
+
+                    <BoxView HeightRequest="1"
+                             Color="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}" />
+
+                    <!-- Al terminar una cancion: seguir con la siguiente de la carpeta (por defecto) o parar.
+                         Dos botones con icono; el elegido con el estilo primario. -->
+                    <VerticalStackLayout Spacing="8">
+                        <VerticalStackLayout Spacing="2">
+                            <Label x:Name="SongEndLabel" Style="{StaticResource BodyText}" />
+                            <Label x:Name="SongEndHint" Style="{StaticResource HintText}" />
+                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Grid.Column="0"
+                                    x:Name="SongNextButton"
+                                    ImageSource="ic_song_next.png"
+                                    ContentLayout="Left,8"
+                                    FontSize="14"
+                                    LineBreakMode="WordWrap"
+                                    Padding="10,10"
+                                    Clicked="OnSongNextClicked" />
+                            <Button Grid.Column="1"
+                                    x:Name="SongStopButton"
+                                    ImageSource="ic_song_stop.png"
+                                    ContentLayout="Left,8"
+                                    FontSize="14"
+                                    LineBreakMode="WordWrap"
+                                    Padding="10,10"
+                                    Clicked="OnSongStopClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 

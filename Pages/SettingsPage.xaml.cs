@@ -47,6 +47,7 @@ public partial class SettingsPage : ContentPage
             ShowThumbnailsSwitch.IsToggled = _vm.ShowThumbnails;
             DrawThumbnailSize();
             OpenMediaSwitch.IsToggled = _vm.OpenMediaInApp;
+            DrawSongEnd();
             PermissionStateValue.Text = _vm.PermissionStateText;
             PermissionStateValue.TextColor = (Color)Application.Current!.Resources[_vm.PermissionGranted ? "Success" : "Danger"];
         }
@@ -66,6 +67,24 @@ public partial class SettingsPage : ContentPage
         var enabled = _vm.ShowThumbnails;
         ThumbnailSizeBlock.Opacity = enabled ? 1 : 0.5;
         ThumbSmallButton.IsEnabled = ThumbMediumButton.IsEnabled = ThumbLargeButton.IsEnabled = enabled;
+    }
+
+    /// <summary>Que hacer al terminar una cancion: la opcion elegida con el estilo primario.</summary>
+    private void DrawSongEnd()
+    {
+        var next = _vm.ContinueAfterSong;
+        SongNextButton.Style = LookupStyle(next ? "PrimaryButton" : "OutlineButton");
+        SongStopButton.Style = LookupStyle(next ? "OutlineButton" : "PrimaryButton");
+    }
+
+    private void OnSongNextClicked(object? sender, EventArgs e) => SetContinueAfterSong(true);
+
+    private void OnSongStopClicked(object? sender, EventArgs e) => SetContinueAfterSong(false);
+
+    private void SetContinueAfterSong(bool value)
+    {
+        if (_vm.SetContinueAfterSong(value))
+            DrawSongEnd();
     }
 
     private static Style? LookupStyle(string key)

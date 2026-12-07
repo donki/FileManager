@@ -23,5 +23,8 @@ public interface ISettingsService
     /// <summary>Fotos, musica y videos se abren con los visores de la app (activado por defecto).</summary>
     bool OpenMediaInApp { get; set; }
 
+    /// <summary>Al terminar una cancion el reproductor sigue con la siguiente de la carpeta (por defecto) o se para.</summary>
+    bool ContinueAfterSong { get; set; }
+
     SortMode Sort { get; set; }
 }

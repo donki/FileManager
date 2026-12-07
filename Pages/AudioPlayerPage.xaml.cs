@@ -25,12 +25,12 @@ public partial class AudioPlayerPage : ContentPage
     private Window? _window;
 
     public AudioPlayerPage(IReadOnlyList<FileItem> items, int index, IMediaPlayer player, IFileActionsService actions,
-        ILocalizationService localization, ILogger logger)
+        ILocalizationService localization, ILogger logger, ISettingsService? settings = null)
     {
         InitializeComponent();
         _l = localization;
         _vm = new PlayerViewModel(items, index, MediaKind.Audio, player, localization, new PageDialogService(this), actions, logger,
-            action => Dispatcher.Dispatch(action));
+            action => Dispatcher.Dispatch(action), () => settings?.ContinueAfterSong ?? true);
         _controls = new PlayerControls(_vm, Dispatcher, ProgressSlider, PositionLabel, DurationLabel, PlayButton, PreviousButton, NextButton, key => _l[key]);
         _vm.Changed += (_, _) => Render();
         _vm.CloseRequested += async (_, _) => await CloseAsync();

@@ -16,6 +16,7 @@ public sealed class MemorySettings : ISettingsService
     public bool ShowThumbnails { get; set; } = true;
     public ThumbnailSize ThumbnailSize { get; set; } = ThumbnailSize.Medium;
     public bool OpenMediaInApp { get; set; } = true;
+    public bool ContinueAfterSong { get; set; } = true;
 }
 
 /// <summary>
@@ -94,8 +95,14 @@ public sealed class RootedFileSystem(string root) : IFileSystemService
     public IReadOnlyList<string> GetConflicts(IReadOnlyList<string> paths, string destination) =>
         _real.GetConflicts(paths, destination);
 
-    public Task<OperationResult> PasteAsync(ClipboardEntry entry, string destination, ConflictResolution resolution, CancellationToken cancellationToken = default) =>
-        PasteError is { } e ? Task.FromException<OperationResult>(e) : _real.PasteAsync(entry, destination, resolution, cancellationToken);
+    public Task<OperationResult> PasteAsync(ClipboardEntry entry, string destination, ConflictResolution resolution,
+        CancellationToken cancellationToken = default, IProgress<TransferProgress>? progress = null) =>
+        PasteError is { } e ? Task.FromException<OperationResult>(e)
+        : PasteOverride is { } paste ? paste(cancellationToken, progress)
+        : _real.PasteAsync(entry, destination, resolution, cancellationToken, progress);
+
+    /// <summary>Pegado de mentira (p. ej. uno que espera a que lo cancelen).</summary>
+    public Func<CancellationToken, IProgress<TransferProgress>?, Task<OperationResult>>? PasteOverride { get; set; }
 
     public bool IsInside(string path, string destination) => _real.IsInside(path, destination);
 }
@@ -311,6 +318,7 @@ public sealed class FakeMediaPlayer : IMediaPlayer
     public TimeSpan Duration => Length;
     public int VideoWidth => Width;
     public int VideoHeight => Height;
+    public string? UnsupportedFormat { get; set; }
     public void Dispose() => Disposals++;
 }
 

@@ -25,12 +25,13 @@ public sealed class PlayerViewModel
     private readonly IFileActionsService _actions;
     private readonly ILogger _logger;
     private readonly Action<Action> _post;
+    private readonly Func<bool> _continueAfterSong;
     private bool _playWhenReady = true;
     private bool _stopped;
 
     public PlayerViewModel(IReadOnlyList<FileItem> items, int index, MediaKind kind, IMediaPlayer player,
         ILocalizationService localization, IDialogService dialogs, IFileActionsService actions, ILogger logger,
-        Action<Action>? post = null)
+        Action<Action>? post = null, Func<bool>? continueAfterSong = null)
     {
         if (items.Count == 0)
             throw new ArgumentException("Nothing to play.", nameof(items));
@@ -43,6 +44,8 @@ public sealed class PlayerViewModel
         _actions = actions;
         _logger = logger;
         _post = post ?? (a => a());
+        // Se pregunta al terminar cada cancion: si se cambia el ajuste, vale desde la siguiente.
+        _continueAfterSong = continueAfterSong ?? (() => true);
 
         _player.Prepared += (_, _) => _post(OnPrepared);
         _player.Completed += (_, _) => _post(OnCompleted);
@@ -140,8 +143,9 @@ public sealed class PlayerViewModel
     {
         if (_stopped)
             return;
-        // La musica sigue con la siguiente de la carpeta; el video se queda al final.
-        if (Kind == MediaKind.Audio && HasNext)
+        // La musica sigue con la siguiente de la carpeta (salvo que el ajuste diga parar); el video
+        // se queda al final.
+        if (Kind == MediaKind.Audio && HasNext && _continueAfterSong())
         {
             Index++;
             Load(play: true);
@@ -162,7 +166,11 @@ public sealed class PlayerViewModel
         Notify();
         _logger.LogWarning("Could not play {Path}", Current.FullPath);
 
-        var message = string.Format(_l.CurrentCulture, _l["PlayerCannotPlay"], Current.Name);
+        // Si es el formato (p. ej. un video AV1 en un movil sin descodificador), se dice cual.
+        var format = _player.UnsupportedFormat;
+        var message = format is null
+            ? string.Format(_l.CurrentCulture, _l["PlayerCannotPlay"], Current.Name)
+            : string.Format(_l.CurrentCulture, _l["PlayerUnsupportedCodec"], Current.Name, format);
         if (await _dialogs.AlertAsync(_l["Error"], message, _l["OpenWith"], _l["Close"]))
             await OpenWithAsync();
         else if (!IsReady)

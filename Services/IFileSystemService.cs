@@ -51,7 +51,10 @@ public interface IFileSystemService
     /// </summary>
     Task<IReadOnlyList<FileItem>> RecentFilesAsync(string path, int count, bool showHidden, CancellationToken cancellationToken = default);
 
-    /// <summary>Numero de entradas directas de una carpeta, o -1 si no se puede leer.</summary>
+    /// <summary>
+    /// Numero de entradas directas de una carpeta, o -1 si no se puede leer. Toca el disco: los
+    /// listados ya lo traen hecho en <see cref="FileItem.EntryCount"/>.
+    /// </summary>
     int CountEntries(string directoryPath);
 
     NameValidation ValidateName(string? name, string parentPath, string? currentPath = null);
@@ -65,7 +68,13 @@ public interface IFileSystemService
     /// <summary>Nombres del portapapeles que ya existen en el destino.</summary>
     IReadOnlyList<string> GetConflicts(IReadOnlyList<string> paths, string destination);
 
-    Task<OperationResult> PasteAsync(ClipboardEntry entry, string destination, ConflictResolution resolution, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Copia o mueve lo del portapapeles a <paramref name="destination"/>, siempre fuera del hilo de
+    /// la interfaz, avisando por <paramref name="progress"/> de por donde va. Al cancelar se borra el
+    /// fichero a medio copiar; lo ya terminado se queda.
+    /// </summary>
+    Task<OperationResult> PasteAsync(ClipboardEntry entry, string destination, ConflictResolution resolution,
+        CancellationToken cancellationToken = default, IProgress<TransferProgress>? progress = null);
 
     /// <summary>Comprueba si <paramref name="destination"/> esta dentro de <paramref name="path"/>.</summary>
     bool IsInside(string path, string destination);

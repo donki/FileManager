@@ -19,7 +19,7 @@ public static class MauiProgram
         // Sin fuentes propias: se usa la del sistema, que ya cubre los idiomas soportados.
         builder.UseMauiApp<App>();
 #if ANDROID
-        // El video de los visores: un VideoView del sistema (sin bibliotecas de fuera).
+        // El video de los visores: un PlayerView de Media3 con ExoPlayer.
         builder.ConfigureMauiHandlers(handlers =>
             handlers.AddHandler<Controls.VideoSurface, Platforms.Android.VideoSurfaceHandler>());
 #endif
@@ -51,7 +51,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IThumbnailGenerator, Platforms.Android.ThumbnailGenerator>();
         builder.Services.AddSingleton<IStoragePermissionService, Platforms.Android.StoragePermissionService>();
         builder.Services.AddSingleton<IToastService, Platforms.Android.ToastService>();
-        builder.Services.AddTransient<IMediaPlayer, Platforms.Android.AndroidMediaPlayer>();
+        builder.Services.AddTransient<IMediaPlayer, Platforms.Android.ExoMediaPlayer>();
         builder.Services.AddSingleton<IScreenService, Platforms.Android.ScreenService>();
 #else
         builder.Services.AddSingleton<IThumbnailGenerator, NoThumbnailGenerator>();

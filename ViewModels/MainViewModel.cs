@@ -41,6 +41,7 @@ public class MainViewModel
         ["PermissionButton"] = "PermissionGrant",
         ["PasteConfirmButton"] = "Paste",
         ["PasteCancelButton"] = "Cancel",
+        ["TransferCancelButton"] = "Cancel",
         ["SelectAllButton"] = "SelectAll",
         ["SelShareButton"] = "ShareSelected",
         ["RecentTitleLabel"] = "RecentFiles",
@@ -66,6 +67,11 @@ public class MainViewModel
     private CancellationTokenSource? _searchCts;
 
     private CancellationTokenSource? _recentCts;
+
+    /// <summary>El pegado en curso (null si no hay ninguno).</summary>
+    private CancellationTokenSource? _transferCts;
+
+    private bool _transferIsMove;
 
     /// <summary>Memorias montadas (la interna, la primera); se repregunta en cada carga.</summary>
     private IReadOnlyList<StorageVolume> _volumes;
@@ -166,6 +172,18 @@ public class MainViewModel
     public string PasteText { get; private set; } = string.Empty;
 
     public bool IsBusy { get; private set; }
+
+    /// <summary>Barra de progreso de un pegado (copiar o mover) en curso.</summary>
+    public bool TransferVisible { get; private set; }
+
+    /// <summary>De 0 a 1.</summary>
+    public double TransferFraction { get; private set; }
+
+    /// <summary>Que se copia y cuanto va (dos lineas).</summary>
+    public string TransferText { get; private set; } = string.Empty;
+
+    /// <summary>Hay un pegado en marcha: no se empieza otro hasta que acabe o se cancele.</summary>
+    public bool Transferring => _transferCts is not null;
 
     /// <summary>Franja de ultimos ficheros: solo en la raiz, fuera de busqueda y seleccion y con algo que ensenar.</summary>
     public bool RecentVisible =>
@@ -425,7 +443,8 @@ public class MainViewModel
         if (!item.IsDirectory)
             return $"{date}  ·  {SizeFormatter.Format(item.Size, culture)}";
 
-        var count = _files.CountEntries(item.FullPath);
+        // Ya contado al listar (en segundo plano); solo se lee aqui si llega sin contar.
+        var count = item.EntryCount ?? _files.CountEntries(item.FullPath);
         var contents = count switch
         {
             < 0 => string.Empty,
@@ -1061,7 +1080,7 @@ public class MainViewModel
     public void UpdatePasteBar()
     {
         var entry = _clipboard.Current;
-        PasteBarVisible = _clipboard.HasContent && !SearchActive && _permissions.HasFullAccess;
+        PasteBarVisible = _clipboard.HasContent && !SearchActive && _permissions.HasFullAccess && !Transferring;
 
         if (PasteBarVisible && entry is not null)
         {
@@ -1077,7 +1096,7 @@ public class MainViewModel
     public async Task PasteAsync()
     {
         var entry = _clipboard.Current;
-        if (entry is null)
+        if (entry is null || Transferring)
             return;
 
         // Pegar una carpeta dentro de si misma crearia una recursion infinita.
@@ -1103,15 +1122,26 @@ public class MainViewModel
                 return;
         }
 
-        SetBusy(true);
+        // La copia va en segundo plano con su barra de progreso y su boton de cancelar: con un video
+        // de varios GB no hay que esperar a ciegas ni bloquear nada.
+        var cts = new CancellationTokenSource();
+        _transferCts = cts;
+        _transferIsMove = entry.IsMove;
+        TransferVisible = true;
+        TransferFraction = 0;
+        TransferText = string.Format(_l.CurrentCulture, _l[entry.IsMove ? "TransferMoving" : "TransferCopying"], string.Empty).Trim();
+        PasteBarVisible = false;
+        Notify();
+        var progress = new UiProgress(SynchronizationContext.Current, ShowTransfer);
         try
         {
-            var result = await _files.PasteAsync(entry, CurrentPath, resolution);
+            var result = await _files.PasteAsync(entry, CurrentPath, resolution, cts.Token, progress);
 
             // Tras mover, el portapapeles ya no apunta a rutas validas.
             if (entry.IsMove)
                 _clipboard.Clear();
 
+            EndTransfer();
             await LoadAsync(CurrentPath);
 
             if (result.HasErrors)
@@ -1119,15 +1149,77 @@ public class MainViewModel
             else
                 _toast.Show(string.Format(_l.CurrentCulture, entry.IsMove ? _l["Moved"] : _l["Pasted"], result.Succeeded));
         }
+        catch (OperationCanceledException)
+        {
+            // Lo terminado se queda; lo que estaba a medias ya se ha borrado. Al mover, el
+            // portapapeles se queda con lo que falta por mover.
+            if (entry.IsMove)
+            {
+                var left = entry.Paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToArray();
+                if (left.Length == 0)
+                    _clipboard.Clear();
+                else
+                    _clipboard.Set(left, isMove: true);
+            }
+
+            EndTransfer();
+            await LoadAsync(CurrentPath);
+            _toast.Show(_l["TransferCancelled"]);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Paste failed");
+            EndTransfer();
+            await LoadAsync(CurrentPath);
             await _dialogs.AlertAsync(_l["Error"], string.Format(_l.CurrentCulture, _l["ErrorPaste"], ex.Message), _l["Ok"]);
         }
         finally
         {
-            SetBusy(false);
+            cts.Dispose();
         }
+    }
+
+    /// <summary>Boton de cancelar de la barra de progreso.</summary>
+    public void CancelTransfer()
+    {
+        if (_transferCts is null || _transferCts.IsCancellationRequested)
+            return;
+        _transferCts.Cancel();
+        TransferText = _l["TransferCancelling"];
+        Notify();
+    }
+
+    /// <summary>Pinta por donde va la copia (llega en el hilo de la interfaz, por <see cref="Progress{T}"/>).</summary>
+    public void ShowTransfer(TransferProgress progress)
+    {
+        // Un aviso rezagado despues de terminar (o ya cancelando) no toca la barra.
+        if (_transferCts is null || _transferCts.IsCancellationRequested)
+            return;
+        var culture = _l.CurrentCulture;
+        TransferFraction = progress.Fraction;
+        var action = string.Format(culture, _l[_transferIsMove ? "TransferMoving" : "TransferCopying"], progress.CurrentName).Trim();
+        var amount = string.Format(culture, _l["TransferAmount"],
+            SizeFormatter.Format(progress.BytesDone, culture), SizeFormatter.Format(progress.BytesTotal, culture),
+            (int)Math.Round(progress.Fraction * 100));
+        TransferText = $"{action}\n{amount}";
+        Notify();
+    }
+
+    /// <summary>
+    /// Lleva los avisos de la copia al hilo de la interfaz (el contexto de sincronizacion desde el que
+    /// se pego). A diferencia de <see cref="Progress{T}"/>, sin ese contexto (el banco de pruebas) no los
+    /// manda a otro hilo, donde pintarian la pantalla a la vez que el de la interfaz: los descarta.
+    /// </summary>
+    internal sealed class UiProgress(SynchronizationContext? context, Action<TransferProgress> show) : IProgress<TransferProgress>
+    {
+        public void Report(TransferProgress value) => context?.Post(_ => show(value), null);
+    }
+
+    private void EndTransfer()
+    {
+        _transferCts = null;
+        TransferVisible = false;
+        UpdatePasteBar();
     }
 
     // ============ Menu general ============

@@ -669,4 +669,158 @@ public sealed class FileSystemServiceTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             _fs.PasteAsync(entry, _tmp.Dir("d"), ConflictResolution.KeepBoth, cts.Token));
     }
+
+    // ---------- Progreso y cancelacion del pegado (ANR de Play, 2026-12) ----------
+
+    /// <summary>Recoge los avisos en el acto (Progress&lt;T&gt; los mandaria a otro hilo).</summary>
+    private sealed class Collect : IProgress<TransferProgress>
+    {
+        public List<TransferProgress> Reports { get; } = new();
+        public Action<TransferProgress>? OnReport { get; set; }
+
+        public void Report(TransferProgress value)
+        {
+            lock (Reports)
+                Reports.Add(value);
+            OnReport?.Invoke(value);
+        }
+    }
+
+    [Fact]
+    public async Task Paste_Copy_ReportsProgressUpToTheTotal()
+    {
+        var big = _tmp.File("src/big.bin");
+        File.WriteAllBytes(big, new byte[3 * FileSystemService.Transfer.ChunkSize + 10]);
+        var folder = _tmp.Dir("src/folder");
+        _tmp.File("src/folder/inner.txt", "12345");
+        var progress = new Collect();
+
+        var result = await _fs.PasteAsync(new ClipboardEntry { Paths = new[] { big, folder } }, _tmp.Dir("dst"),
+            ConflictResolution.KeepBoth, default, progress);
+
+        Assert.Equal(2, result.Succeeded);
+        var total = 3L * FileSystemService.Transfer.ChunkSize + 10 + 5;
+        Assert.Contains(progress.Reports, r => r.CurrentName == "big.bin");
+        Assert.Contains(progress.Reports, r => r.CurrentName == "inner.txt");
+        Assert.All(progress.Reports, r => Assert.Equal(total, r.BytesTotal));
+        Assert.Equal(1, progress.Reports[^1].Fraction);
+        Assert.Equal(new FileInfo(big).Length, new FileInfo(_tmp.Combine("dst", "big.bin")).Length);
+        Assert.Equal(File.GetLastWriteTimeUtc(big), File.GetLastWriteTimeUtc(_tmp.Combine("dst", "big.bin")));
+    }
+
+    [Fact]
+    public async Task Paste_MoveInTheSameVolume_CountsTheWholeItem()
+    {
+        var src = _tmp.File("src/a.txt", "hello");
+        var progress = new Collect();
+
+        var result = await _fs.PasteAsync(new ClipboardEntry { Paths = new[] { src }, IsMove = true }, _tmp.Dir("dst"),
+            ConflictResolution.KeepBoth, default, progress);
+
+        Assert.Equal(1, result.Succeeded);
+        Assert.False(File.Exists(src));
+        Assert.Contains(progress.Reports, r => r.CurrentName == "a.txt" && r.BytesDone == 5);
+    }
+
+    [Fact]
+    public async Task Paste_CancelledHalfway_RemovesThePartialFileAndKeepsTheSource()
+    {
+        var big = _tmp.File("src/big.bin");
+        File.WriteAllBytes(big, new byte[4 * FileSystemService.Transfer.ChunkSize]);
+        var dst = _tmp.Dir("dst");
+        using var cts = new CancellationTokenSource();
+        // Se cancela al empezar el fichero: el primer trozo ya no se copia entero.
+        var progress = new Collect { OnReport = r => { if (r.CurrentName == "big.bin") cts.Cancel(); } };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _fs.PasteAsync(new ClipboardEntry { Paths = new[] { big } }, dst, ConflictResolution.KeepBoth, cts.Token, progress));
+
+        Assert.False(File.Exists(Path.Combine(dst, "big.bin")));
+        Assert.True(File.Exists(big));
+    }
+
+    [Fact]
+    public void CopyFile_ErrorWritingTheTarget_LeavesNoPartialFile()
+    {
+        var src = _tmp.File("a.txt", "data");
+        var missingFolder = _tmp.Combine("no", "such", "a.txt");
+
+        Assert.ThrowsAny<IOException>(() =>
+            FileSystemService.CopyFile(src, missingFolder, new FileSystemService.Transfer(null, 4, CancellationToken.None)));
+        Assert.False(File.Exists(missingFolder));
+    }
+
+    [Fact]
+    public void Transfer_WithoutProgress_StillCounts()
+    {
+        var transfer = new FileSystemService.Transfer(null, 10, CancellationToken.None);
+        transfer.Report("a");
+        transfer.Add(4, "a");
+        transfer.Skip("b", 6);
+        transfer.Finish();
+        Assert.Equal(10, transfer.Done);
+    }
+
+    [Fact]
+    public void Transfer_ThrottlesTheChunkReports()
+    {
+        var progress = new Collect();
+        var transfer = new FileSystemService.Transfer(progress, 1000, CancellationToken.None);
+        transfer.Report("a");
+        for (var i = 0; i < 100; i++)
+            transfer.Add(10, "a");
+        // El primero (forzado) y como mucho alguno mas: no uno por trozo.
+        Assert.InRange(progress.Reports.Count, 1, 10);
+    }
+
+    [Fact]
+    public void MeasureBytes_AddsFilesAndFoldersAndSkipsMissing()
+    {
+        var a = _tmp.File("a.txt", "123");
+        var folder = _tmp.Dir("f");
+        _tmp.File("f/b.txt", "4567");
+        _tmp.File("f/sub/c.txt", "89");
+
+        Assert.Equal(9, FileSystemService.MeasureBytes(new[] { a, folder, _tmp.Combine("missing") }, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("/storage/emulated/0/Movies/a.mp4", "/storage/emulated/0/Download", true)]
+    [InlineData("/storage/emulated/0/Movies/a.mp4", "/storage/1234-ABCD/Movies", false)]
+    [InlineData("/storage/1234-ABCD/a.mp4", "/storage/1234-ABCD/b", true)]
+    [InlineData("/storage/1234-ABCD/a.mp4", "/storage/5678-EF01/b", false)]
+    [InlineData("/storage/emulated/0/a", "/storage/emulated/10/a", false)]
+    public void SameVolume_ByStorageRoot(string a, string b, bool expected)
+    {
+        // En Windows (el banco) las rutas no empiezan por /storage: solo vale en Android.
+        if (!OperatingSystem.IsWindows())
+            Assert.Equal(expected, FileSystemService.SameVolume(a, b));
+        else
+            Assert.True(FileSystemService.SameVolume(a, b));
+    }
+
+    [Fact]
+    public async Task List_CountsTheEntriesOfEachFolder()
+    {
+        _tmp.File("full/a.txt");
+        _tmp.File("full/b.txt");
+        _tmp.Dir("empty");
+        _tmp.File("c.txt");
+
+        var items = await _fs.ListAsync(_tmp.Path, showHidden: false, SortMode.NameAscending);
+
+        Assert.Equal(0, items.Single(i => i.Name == "empty").EntryCount);
+        Assert.Equal(2, items.Single(i => i.Name == "full").EntryCount);
+        Assert.Null(items.Single(i => i.Name == "c.txt").EntryCount);
+    }
+
+    [Fact]
+    public async Task Search_CountsTheEntriesOfFoundFolders()
+    {
+        _tmp.File("docs/x.txt");
+
+        var items = await _fs.SearchAsync(_tmp.Path, "docs", showHidden: false);
+
+        Assert.Equal(1, Assert.Single(items).EntryCount);
+    }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ajustes, «al terminar una cancion: siguiente». Nota y flecha de siguiente sobre fondo claro (se ve con el boton primario y con el de contorno). Dibujo propio. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <rect x="3" y="3" width="22" height="22" rx="5" fill="#FFFFFF" stroke="#4A87C4" stroke-width="1.6" />
+  <path d="M9 9.5v9l7-4.5z" fill="#4A87C4" />
+  <path d="M19 9.5v9" stroke="#4A87C4" stroke-width="2" stroke-linecap="round" />
+</svg>

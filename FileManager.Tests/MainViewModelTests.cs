@@ -1181,6 +1181,148 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Paste_ShowsTheProgressBar_WhileItRuns_AndHidesItAfter()
+    {
+        var src = _tmp.File("src/a.txt");
+        _tmp.Dir("dst");
+        await _vm.LoadAsync(_tmp.Combine("dst"));
+        _clipboard.Set(new[] { src }, isMove: false);
+        var started = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        _fs.PasteOverride = async (_, progress) =>
+        {
+            started.SetResult();
+            await release.Task;
+            return new OperationResult { Succeeded = 1 };
+        };
+
+        var paste = _vm.PasteAsync();
+        await started.Task;
+        Assert.True(_vm.TransferVisible);
+        Assert.True(_vm.Transferring);
+        Assert.False(_vm.PasteBarVisible);
+        Assert.Equal(L("TransferCopying").Replace("{0}", string.Empty).Trim(), _vm.TransferText);
+        // Un segundo pegado mientras tanto no empieza otro.
+        await _vm.PasteAsync();
+
+        release.SetResult();
+        await paste;
+        Assert.False(_vm.TransferVisible);
+        Assert.False(_vm.Transferring);
+        Assert.True(_vm.PasteBarVisible);
+        Assert.Equal(new[] { string.Format(L("Pasted"), 1) }, _toast.Shown);
+    }
+
+    [Fact]
+    public async Task Paste_Cancelled_ToastsAndKeepsWhatIsLeftToMove()
+    {
+        var a = _tmp.File("src/a.txt");
+        var b = _tmp.File("src/b.txt");
+        _tmp.Dir("dst");
+        await _vm.LoadAsync(_tmp.Combine("dst"));
+        _clipboard.Set(new[] { a, b }, isMove: true);
+        var started = new TaskCompletionSource();
+        _fs.PasteOverride = async (token, _) =>
+        {
+            // «a» ya se ha movido cuando se cancela.
+            File.Move(a, _tmp.Combine("dst", "a.txt"));
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            return new OperationResult();
+        };
+
+        var paste = _vm.PasteAsync();
+        await started.Task;
+        _vm.CancelTransfer();
+        Assert.Equal(L("TransferCancelling"), _vm.TransferText);
+        _vm.CancelTransfer();
+        await paste;
+
+        Assert.False(_vm.TransferVisible);
+        Assert.Equal(new[] { L("TransferCancelled") }, _toast.Shown);
+        Assert.Equal(new[] { b }, _clipboard.Current!.Paths);
+        Assert.True(_clipboard.Current.IsMove);
+        Assert.Equal("a.txt", Assert.Single(_vm.Items).Name);
+    }
+
+    [Fact]
+    public async Task Paste_CancelledMove_WithNothingLeft_EmptiesTheClipboard()
+    {
+        var a = _tmp.File("src/a.txt");
+        _tmp.Dir("dst");
+        await _vm.LoadAsync(_tmp.Combine("dst"));
+        _clipboard.Set(new[] { a }, isMove: true);
+        _fs.PasteOverride = (_, _) =>
+        {
+            File.Move(a, _tmp.Combine("dst", "a.txt"));
+            return Task.FromCanceled<OperationResult>(new CancellationToken(true));
+        };
+
+        await _vm.PasteAsync();
+
+        Assert.Null(_clipboard.Current);
+        Assert.Equal(new[] { L("TransferCancelled") }, _toast.Shown);
+    }
+
+    [Fact]
+    public async Task ShowTransfer_WritesNameSizesAndPercent_AndIgnoresLateReports()
+    {
+        _tmp.Dir("dst");
+        await _vm.LoadAsync(_tmp.Combine("dst"));
+        _clipboard.Set(new[] { _tmp.File("src/v.mp4") }, isMove: false);
+        var started = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        _fs.PasteOverride = async (_, _) =>
+        {
+            started.SetResult();
+            await release.Task;
+            return new OperationResult { Succeeded = 1 };
+        };
+        var paste = _vm.PasteAsync();
+        await started.Task;
+
+        _vm.ShowTransfer(new TransferProgress(512, 2048, "v.mp4"));
+        Assert.Equal(0.25, _vm.TransferFraction);
+        Assert.StartsWith(string.Format(L("TransferCopying"), "v.mp4"), _vm.TransferText);
+        Assert.EndsWith("25 %", _vm.TransferText);
+
+        release.SetResult();
+        await paste;
+        _vm.ShowTransfer(new TransferProgress(2048, 2048, "v.mp4"));
+        Assert.False(_vm.TransferVisible);
+        // Sin pegado en marcha, cancelar no hace nada.
+        _vm.CancelTransfer();
+    }
+
+    private sealed class InlineContext : SynchronizationContext
+    {
+        public int Posts;
+        public override void Post(SendOrPostCallback d, object? state) { Posts++; d(state); }
+    }
+
+    [Fact]
+    public void UiProgress_PostsToTheContext_OrDropsWithoutOne()
+    {
+        var shown = new List<TransferProgress>();
+        var context = new InlineContext();
+        new MainViewModel.UiProgress(context, shown.Add).Report(new TransferProgress(1, 2, "a"));
+        new MainViewModel.UiProgress(null, shown.Add).Report(new TransferProgress(2, 2, "a"));
+        Assert.Equal(1, context.Posts);
+        Assert.Equal("a", Assert.Single(shown).CurrentName);
+    }
+
+    [Fact]
+    public async Task DescribeItem_UsesTheCountFromTheListing()
+    {
+        _tmp.File("full/a.txt");
+        await OpenRootAsync();
+        var folder = Item("full");
+        Assert.Equal(1, folder.EntryCount);
+        Assert.EndsWith(L("FolderOneItem"), folder.Details);
+        Assert.EndsWith(L("FolderEmpty"), _vm.DescribeItem(new FileItem { Name = "x", FullPath = "x", IsDirectory = true, EntryCount = 0 }));
+    }
+
+    [Fact]
     public async Task Paste_AFolderIntoItself_IsRefused()
     {
         var dir = _tmp.Dir("D");

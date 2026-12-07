@@ -13,6 +13,7 @@ public class SettingsService : ISettingsService
     private const string ShowThumbnailsKey = "show_thumbnails";
     private const string ThumbnailSizeKey = "thumbnail_size";
     private const string OpenMediaInAppKey = "open_media_in_app";
+    private const string ContinueAfterSongKey = "continue_after_song";
 
     private readonly ILogger<SettingsService> _logger;
 
@@ -46,6 +47,12 @@ public class SettingsService : ISettingsService
     {
         get => Preferences.Get(OpenMediaInAppKey, true);
         set => Preferences.Set(OpenMediaInAppKey, value);
+    }
+
+    public bool ContinueAfterSong
+    {
+        get => Preferences.Get(ContinueAfterSongKey, true);
+        set => Preferences.Set(ContinueAfterSongKey, value);
     }
 
     public ThumbnailSize ThumbnailSize

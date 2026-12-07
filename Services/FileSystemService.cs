@@ -84,6 +84,9 @@ public class FileSystemService : IFileSystemService
                 if (item is null || (item.IsHidden && !showHidden))
                     continue;
 
+                // El recuento de cada carpeta tambien aqui, fuera del hilo de la interfaz.
+                if (item.IsDirectory)
+                    item.EntryCount = CountEntries(item.FullPath);
                 items.Add(item);
             }
 
@@ -124,6 +127,8 @@ public class FileSystemService : IFileSystemService
 
                     if (item.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
                     {
+                        if (item.IsDirectory)
+                            item.EntryCount = CountEntries(item.FullPath);
                         results.Add(item);
                         if (results.Count >= MaxSearchResults)
                         {
@@ -305,10 +310,17 @@ public class FileSystemService : IFileSystemService
         return conflicts;
     }
 
-    public Task<OperationResult> PasteAsync(ClipboardEntry entry, string destination, ConflictResolution resolution, CancellationToken cancellationToken = default) =>
+    public Task<OperationResult> PasteAsync(ClipboardEntry entry, string destination, ConflictResolution resolution,
+        CancellationToken cancellationToken = default, IProgress<TransferProgress>? progress = null) =>
         Task.Run(() =>
         {
             var result = new OperationResult();
+            // Lo que ocupa cada elemento, medido antes de empezar: da el total de la barra y lo que
+            // avanza un elemento que se mueve de golpe (renombrar dentro de la misma memoria).
+            var sizes = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (var path in entry.Paths)
+                sizes[path] = MeasureBytes(new[] { path }, cancellationToken);
+            var transfer = new Transfer(progress, sizes.Values.Sum(), cancellationToken);
 
             foreach (var source in entry.Paths)
             {
@@ -351,9 +363,9 @@ public class FileSystemService : IFileSystemService
                     }
 
                     if (isDirectory)
-                        MoveOrCopyDirectory(source, target, entry.IsMove, cancellationToken);
+                        MoveOrCopyDirectory(source, target, entry.IsMove, transfer, sizes[source]);
                     else
-                        MoveOrCopyFile(source, target, entry.IsMove);
+                        MoveOrCopyFile(source, target, entry.IsMove, transfer, sizes[source]);
 
                     result.Succeeded++;
                 }
@@ -364,6 +376,7 @@ public class FileSystemService : IFileSystemService
                 }
             }
 
+            transfer.Finish();
             return result;
         }, cancellationToken);
 
@@ -384,62 +397,204 @@ public class FileSystemService : IFileSystemService
             File.Delete(target);
     }
 
-    private static void MoveOrCopyFile(string source, string target, bool move)
+    /// <summary>
+    /// ¿Estan las dos rutas en la misma memoria? En Android cada una cuelga de /storage: la interna en
+    /// /storage/emulated/&lt;usuario&gt; y cada tarjeta en /storage/&lt;id&gt;. Fuera de /storage se da por
+    /// buena (y si no lo es, renombrar falla y se copia).
+    /// </summary>
+    internal static bool SameVolume(string a, string b) =>
+        string.Equals(VolumeKey(a), VolumeKey(b), StringComparison.OrdinalIgnoreCase);
+
+    private static string VolumeKey(string path)
+    {
+        var parts = Path.GetFullPath(path).Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 3 && parts[0] == "storage" && parts[1] == "emulated")
+            return string.Join('/', parts.Take(3));
+        if (parts.Length >= 2 && parts[0] == "storage")
+            return string.Join('/', parts.Take(2));
+        return "/";
+    }
+
+    /// <summary>Bytes de todo lo que se va a pegar (los ficheros de las carpetas incluidos).</summary>
+    internal static long MeasureBytes(IEnumerable<string> paths, CancellationToken cancellationToken)
+    {
+        long total = 0;
+        foreach (var path in paths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (File.Exists(path))
+                {
+                    total += new FileInfo(path).Length;
+                }
+                else if (Directory.Exists(path))
+                {
+                    var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 };
+                    foreach (var file in new DirectoryInfo(path).EnumerateFiles("*", options))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        total += file.Length;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Sin medir un elemento la barra va algo a saltos, pero el pegado sigue.
+            }
+        }
+        return total;
+    }
+
+    private static void MoveOrCopyFile(string source, string target, bool move, Transfer transfer, long size)
     {
         if (move)
         {
-            try
+            // Entre memorias distintas (interna y tarjeta SD) mover es copiar y borrar. File.Move
+            // tambien lo hace por dentro, pero de un tiron: sin progreso y sin poder cancelarlo.
+            if (SameVolume(source, target))
             {
-                File.Move(source, target);
-                return;
+                try
+                {
+                    File.Move(source, target);
+                    transfer.Skip(Path.GetFileName(source), size);
+                    return;
+                }
+                catch (IOException) when (File.Exists(source) && !File.Exists(target))
+                {
+                    // El sistema no ha podido renombrar: se copia y se borra, como entre memorias.
+                }
             }
-            catch (IOException)
-            {
-                // Mover entre volumenes distintos (memoria interna y tarjeta SD) no lo soporta
-                // el sistema: se copia y despues se borra el origen.
-                File.Copy(source, target, overwrite: true);
-                File.Delete(source);
-                return;
-            }
+
+            CopyFile(source, target, transfer);
+            File.Delete(source);
+            return;
         }
 
-        File.Copy(source, target, overwrite: true);
+        CopyFile(source, target, transfer);
     }
 
-    private static void MoveOrCopyDirectory(string source, string target, bool move, CancellationToken cancellationToken)
+    private static void MoveOrCopyDirectory(string source, string target, bool move, Transfer transfer, long size)
     {
         if (move)
         {
-            try
+            if (SameVolume(source, target))
             {
-                Directory.Move(source, target);
-                return;
+                try
+                {
+                    Directory.Move(source, target);
+                    transfer.Skip(Path.GetFileName(source), size);
+                    return;
+                }
+                catch (IOException) when (Directory.Exists(source) && !Directory.Exists(target))
+                {
+                    // No se ha podido renombrar: se copia y se borra.
+                }
             }
-            catch (IOException)
-            {
-                CopyDirectory(source, target, cancellationToken);
-                Directory.Delete(source, recursive: true);
-                return;
-            }
+
+            CopyDirectory(source, target, transfer);
+            Directory.Delete(source, recursive: true);
+            return;
         }
 
-        CopyDirectory(source, target, cancellationToken);
+        CopyDirectory(source, target, transfer);
     }
 
-    private static void CopyDirectory(string source, string target, CancellationToken cancellationToken)
+    private static void CopyDirectory(string source, string target, Transfer transfer)
     {
         Directory.CreateDirectory(target);
 
         foreach (var file in Directory.EnumerateFiles(source))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
-        }
+            CopyFile(file, Path.Combine(target, Path.GetFileName(file)), transfer);
 
         foreach (var directory in Directory.EnumerateDirectories(source))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)), cancellationToken);
+            transfer.Token.ThrowIfCancellationRequested();
+            CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)), transfer);
+        }
+    }
+
+    /// <summary>
+    /// Copia un fichero a trozos (en vez de <c>File.Copy</c>, que no avisa ni se puede parar),
+    /// contando los bytes y mirando la cancelacion en cada trozo. Si se cancela o falla a medias, el
+    /// fichero de destino incompleto se borra. Conserva la fecha de modificacion del original.
+    /// </summary>
+    internal static void CopyFile(string source, string target, Transfer transfer)
+    {
+        transfer.Token.ThrowIfCancellationRequested();
+        var name = Path.GetFileName(source);
+        transfer.Report(name);
+        try
+        {
+            using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1, FileOptions.SequentialScan))
+            using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1))
+            {
+                var buffer = new byte[Transfer.ChunkSize];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    transfer.Token.ThrowIfCancellationRequested();
+                    output.Write(buffer, 0, read);
+                    transfer.Add(read, name);
+                }
+            }
+            File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(source));
+        }
+        catch
+        {
+            try
+            {
+                File.Delete(target);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Se queda el resto; no tapa el error de verdad.
+            }
+            throw;
+        }
+    }
+
+    /// <summary>Cuenta de bytes de un pegado y avisos de progreso (como mucho unos diez por segundo).</summary>
+    internal sealed class Transfer(IProgress<TransferProgress>? progress, long total, CancellationToken token)
+    {
+        public const int ChunkSize = 1024 * 1024;
+
+        private static readonly long ReportEvery = TimeSpan.FromMilliseconds(100).Ticks;
+
+        private long _done;
+        private long _lastReport = long.MinValue;
+
+        public CancellationToken Token { get; } = token;
+
+        public long Done => _done;
+
+        /// <summary>Empieza un fichero: se avisa aunque no toque, para que se vea su nombre.</summary>
+        public void Report(string name) => Send(name, force: true);
+
+        public void Add(long bytes, string name)
+        {
+            _done += bytes;
+            Send(name, force: false);
+        }
+
+        /// <summary>Un elemento movido de golpe (sin copiar bytes): cuenta entero.</summary>
+        public void Skip(string name, long bytes)
+        {
+            _done += bytes;
+            Send(name, force: true);
+        }
+
+        public void Finish() => progress?.Report(new TransferProgress(Math.Max(_done, total), Math.Max(_done, total), string.Empty));
+
+        private void Send(string name, bool force)
+        {
+            if (progress is null)
+                return;
+            var now = DateTime.UtcNow.Ticks;
+            if (!force && now - _lastReport < ReportEvery)
+                return;
+            _lastReport = now;
+            progress.Report(new TransferProgress(_done, Math.Max(_done, total), name));
         }
     }
 

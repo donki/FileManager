@@ -23,13 +23,13 @@ public static class MediaTypes
     private static readonly HashSet<string> Images = new(StringComparer.OrdinalIgnoreCase)
         { "jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif" };
 
-    // Lo que MediaPlayer reproduce con los decodificadores del sistema.
+    // Lo que reproduce ExoPlayer (Media3) con los descodificadores del dispositivo.
     private static readonly HashSet<string> Audios = new(StringComparer.OrdinalIgnoreCase)
         { "mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "amr" };
 
-    // AVI, WMV o FLV no los lee MediaPlayer: se abren con otra app.
+    // Los contenedores que lee ExoPlayer (Media3); WMV, por ejemplo, se abre con otra app.
     private static readonly HashSet<string> Videos = new(StringComparer.OrdinalIgnoreCase)
-        { "mp4", "m4v", "mkv", "webm", "3gp", "mov", "ts" };
+        { "mp4", "m4v", "mkv", "webm", "3gp", "mov", "ts", "avi", "flv" };
 
     /// <summary>Con que visor de la app se abre este elemento (ninguno para carpetas y demas tipos).</summary>
     public static MediaKind KindOf(FileItem item)
@@ -60,6 +60,39 @@ public static class MediaTypes
     }
 
     private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Nombre corto y conocido de un formato a partir de su tipo MIME de muestra (el de Media3 o el de
+    /// MediaCodec): «video/av01» es «AV1». Si no se conoce, la parte de detras de la barra en mayusculas.
+    /// </summary>
+    public static string? CodecName(string? mime)
+    {
+        if (string.IsNullOrWhiteSpace(mime))
+            return null;
+        return mime.Trim().ToLowerInvariant() switch
+        {
+            "video/av01" => "AV1",
+            "video/x-vnd.on2.vp9" => "VP9",
+            "video/x-vnd.on2.vp8" => "VP8",
+            "video/hevc" => "HEVC (H.265)",
+            "video/avc" => "H.264",
+            "video/dolby-vision" => "Dolby Vision",
+            "video/mp4v-es" => "MPEG-4",
+            "video/3gpp" => "H.263",
+            "video/mpeg2" => "MPEG-2",
+            "audio/opus" => "Opus",
+            "audio/vorbis" => "Vorbis",
+            "audio/mp4a-latm" => "AAC",
+            "audio/ac3" => "AC-3",
+            "audio/eac3" => "E-AC-3",
+            "audio/eac3-joc" => "E-AC-3",
+            "audio/ac4" => "AC-4",
+            "audio/vnd.dts" => "DTS",
+            "audio/flac" => "FLAC",
+            "audio/mpeg" => "MP3",
+            var other => other.Contains('/') ? other[(other.IndexOf('/') + 1)..].ToUpperInvariant() : other.ToUpperInvariant(),
+        };
+    }
 
     /// <summary>Tiempo de reproduccion: «m:ss», o «h:mm:ss» a partir de una hora.</summary>
     public static string FormatTime(TimeSpan time)

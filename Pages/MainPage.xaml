@@ -447,6 +447,41 @@
                 </ImageButton.Shadow>
             </ImageButton>
 
+            <!-- Progreso de un pegado (copiar o mover) con su boton de cancelar -->
+            <Border x:Name="TransferBar"
+                    IsVisible="False"
+                    VerticalOptions="End"
+                    Margin="12"
+                    Padding="14,10"
+                    BackgroundColor="{StaticResource PrimaryDark}"
+                    StrokeThickness="0">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="12" />
+                </Border.StrokeShape>
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <Label x:Name="TransferLabel"
+                           Grid.Column="0"
+                           VerticalOptions="Center"
+                           FontSize="14"
+                           TextColor="{StaticResource White}"
+                           LineBreakMode="MiddleTruncation"
+                           MaxLines="2" />
+                    <ImageButton x:Name="TransferCancelButton"
+                                 Grid.Column="1"
+                                 Source="ic_close_w.png"
+                                 Aspect="AspectFit"
+                                 Padding="8"
+                                 WidthRequest="40"
+                                 HeightRequest="40"
+                                 BackgroundColor="Transparent"
+                                 Clicked="OnCancelTransferClicked" />
+                    <ProgressBar x:Name="TransferProgressBar"
+                                 Grid.Row="1"
+                                 Grid.ColumnSpan="2"
+                                 ProgressColor="{StaticResource White}" />
+                </Grid>
+            </Border>
+
             <!-- Barra de pegado: solo visible con el portapapeles lleno -->
             <Border x:Name="PasteBar"
                     IsVisible="False"

@@ -4,6 +4,43 @@ Todos los cambios relevantes de este proyecto se registran en este fichero (cons
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2026.12.06.00] — 2026-12-06
+
+### Corregido
+- **«La aplicación no responde» (ANR) al abrir un fichero grande con otra app** (Play Console, dos
+  usuarios: `SystemNative_CopyFile — Input dispatching timed out`). Para abrir con otra app, MAUI
+  copiaba antes el fichero entero a su caché con `File.Copy` **en el hilo de la interfaz**: con un
+  vídeo de varios GB la pantalla se quedaba congelada. Ahora se abre con `ACTION_VIEW` y la dirección
+  `content://` del FileProvider de la app, **sin copiar nada**; el FileProvider cubre todo el
+  almacenamiento, tarjeta SD incluida. Si alguna vez hace falta el respaldo de MAUI (abrir o
+  compartir), va en segundo plano.
+- **Copiar y mover con barra de progreso y botón de cancelar**: nombre del fichero, cantidad copiada
+  y porcentaje. Se copia a trozos de 1 MB en segundo plano; al cancelar se borra el fichero a medio
+  copiar y lo ya terminado se queda (al mover, el portapapeles se queda con lo que falta). Mover
+  dentro de la misma memoria sigue siendo instantáneo; entre la memoria interna y la tarjeta SD es
+  copiar y borrar, también con progreso. La copia conserva la fecha del original.
+- El recuento de elementos de cada carpeta de la lista se hace al listar, en segundo plano, y no al
+  pintar cada fila desde el hilo de la interfaz.
+- **Vídeos MP4 que no se reproducían** (los descargados de webs de vídeo: MP4 fragmentado, VP9 o AV1,
+  audio Opus): el reproductor de música y el de vídeo pasan a **ExoPlayer (AndroidX Media3)**, que
+  los lee. También abre AVI y FLV. Si el dispositivo no tiene descodificador para ese formato, lo dice
+  con el nombre del formato (p. ej. «AV1») y ofrece **«Abrir con…»**, en vez de enseñar una pantalla
+  negra.
+
+### Añadido
+- Ajuste **«Al terminar una canción»** en Configuración › Visualización: seguir con la siguiente de
+  la carpeta (por defecto, como hasta ahora) o parar.
+- El AAB lleva también las bibliotecas de 32 bits (`android-arm`): los móviles con Android de 32 bits
+  ya pueden instalarla desde Play.
+
+### Notas
+- Dependencia nueva: AndroidX Media3 (ExoPlayer y PlayerView), Apache 2.0; registrada en
+  `THIRD-PARTY-NOTICES.md`. Se fijan a su versión las bibliotecas AndroidX Lifecycle que comparte con
+  MAUI, para no mezclar versiones.
+- `build_and_sign.ps1` arreglado: buscaba una clave «socratic» en la carpeta de la app que no existe.
+  Ahora usa la clave compartida de `signing.props`, toma la contraseña de la variable o de
+  `password.txt`, reintenta el AAB si falla con XABBA7000 y deja los paquetes en `releases/`.
+
 ## [2026.12.01.1] — 2026-12-01
 
 ### Añadido
@@ -35,7 +72,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   al salir de ella o de la app (también con la pantalla apagada). Hacerlo bien pide un servicio en
   primer plano con notificación y su declaración en Play Console; queda para más adelante.
 - Sin bibliotecas nuevas: la música usa `MediaPlayer` y el vídeo `VideoView`, los dos del sistema
-  (`Platforms/Android`). No hace falta ningún permiso nuevo.
+  (`Platforms/Android`). No hace falta ningún permiso nuevo. *(Sustituidos por ExoPlayer en la
+  2026.12.06.00.)*
 - Por dentro: la lógica va en `ViewModels/GalleryViewModel.cs`, `ViewModels/PlayerViewModel.cs`,
   `Helpers/MediaTypes.cs`, `Helpers/ZoomState.cs` y `Services/MediaPlayerBase.cs` (lo común de los dos
   reproductores del sistema), todo probado; Android solo pone las llamadas al sistema.

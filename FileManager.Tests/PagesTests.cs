@@ -72,6 +72,24 @@ public sealed class SettingsPageTests : PageHost
     }
 
     [Fact]
+    public void Al_terminar_una_cancion_se_elige_siguiente_o_parar()
+    {
+        var page = Appeared();
+        Assert.Same(Application.Current!.Resources["PrimaryButton"], Named<Button>(page, "SongNextButton").Style);
+        Assert.Same(Application.Current.Resources["OutlineButton"], Named<Button>(page, "SongStopButton").Style);
+
+        Click(page, "SongStopButton");
+        Assert.False(Settings.ContinueAfterSong);
+        Assert.Same(Application.Current.Resources["PrimaryButton"], Named<Button>(page, "SongStopButton").Style);
+        Assert.Same(Application.Current.Resources["OutlineButton"], Named<Button>(page, "SongNextButton").Style);
+
+        Click(page, "SongStopButton"); // el que ya esta no cambia nada
+        Click(page, "SongNextButton");
+        Assert.True(Settings.ContinueAfterSong);
+        Assert.Same(Application.Current.Resources["PrimaryButton"], Named<Button>(page, "SongNextButton").Style);
+    }
+
+    [Fact]
     public void Los_interruptores_guardan()
     {
         var page = Appeared();

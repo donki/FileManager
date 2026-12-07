@@ -47,6 +47,22 @@ public sealed class SettingsViewModelTests : CultureSafeTests
     }
 
     [Fact]
+    public void ContinueAfterSong_ChangesAndSaves_OnlyWhenDifferentAndNotLoading()
+    {
+        Assert.True(_vm.ContinueAfterSong);
+        Assert.False(_vm.SetContinueAfterSong(true));
+
+        _vm.Loading = true;
+        Assert.False(_vm.SetContinueAfterSong(false));
+        Assert.True(Settings.ContinueAfterSong);
+
+        _vm.Loading = false;
+        Assert.True(_vm.SetContinueAfterSong(false));
+        Assert.False(Settings.ContinueAfterSong);
+        Assert.False(_vm.ContinueAfterSong);
+    }
+
+    [Fact]
     public void Toggles_Save_ExceptWhileLoading()
     {
         _vm.Loading = true;

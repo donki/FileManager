@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sustituye al del mismo nombre de MAUI (mismas tres rutas) y le anade la raiz: asi el FileProvider
+  de la app da una direccion content:// para cualquier fichero, tambien de la tarjeta SD, y abrir o
+  compartir no necesita copiarlo antes. MAUI, cuando el fichero queda fuera de sus rutas, lo copiaba
+  a su cache con File.Copy en el hilo de la interfaz: con un video grande era el ANR de Play
+  (SystemNative_CopyFile, 2026-12).
+-->
+<paths>
+  <external-path name="external_files" path="." />
+  <cache-path name="internal_cache" path="." />
+  <external-cache-path name="external_cache" path="." />
+  <root-path name="root" path="." />
+</paths>

@@ -1,88 +1,39 @@
-using Android.Media;
-using Android.Views;
-using Android.Widget;
+using AndroidX.Media3.UI;
 using FileManager.Controls;
-using FileManager.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Handlers;
 
 namespace FileManager.Platforms.Android;
 
 /// <summary>
-/// Pone un <c>VideoView</c> del sistema dentro de un marco negro: centrado y sin estirarse (el
-/// <c>VideoView</c> se mide con la proporcion del video), y le da a <see cref="VideoSurface"/> su
-/// reproductor.
+/// Pone un <c>PlayerView</c> de Media3 (sin sus controles: los pone la pagina) sobre fondo negro, con
+/// la imagen centrada y sin estirarse, y le da a <see cref="VideoSurface"/> su reproductor ExoPlayer.
 /// </summary>
-public sealed class VideoSurfaceHandler() : ViewHandler<VideoSurface, FrameLayout>(ViewMapper)
+public sealed class VideoSurfaceHandler() : ViewHandler<VideoSurface, PlayerView>(ViewMapper)
 {
-    protected override FrameLayout CreatePlatformView()
+    protected override PlayerView CreatePlatformView()
     {
-        var frame = new FrameLayout(Context);
-        frame.SetBackgroundColor(global::Android.Graphics.Color.Black);
-        frame.AddView(new VideoView(Context),
-            new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
-        return frame;
+        var view = new PlayerView(Context)
+        {
+            UseController = false,
+            ResizeMode = AspectRatioFrameLayout.ResizeModeFit,
+        };
+        view.SetShutterBackgroundColor(global::Android.Graphics.Color.Black);
+        view.SetBackgroundColor(global::Android.Graphics.Color.Black);
+        return view;
     }
 
-    protected override void ConnectHandler(FrameLayout platformView)
+    protected override void ConnectHandler(PlayerView platformView)
     {
         base.ConnectHandler(platformView);
-        if (platformView.GetChildAt(0) is VideoView video)
-            VirtualView.Engine = new VideoViewPlayer(video);
+        var logger = MauiContext?.Services.GetService<ILogger<ExoMediaPlayer>>();
+        VirtualView.Engine = new ExoMediaPlayer(Context, video: true, logger, platformView);
     }
 
-    protected override void DisconnectHandler(FrameLayout platformView)
+    protected override void DisconnectHandler(PlayerView platformView)
     {
         // VideoSurface.Dispose suelta el reproductor y deja de escucharlo.
         VirtualView.Dispose();
         base.DisconnectHandler(platformView);
     }
-}
-
-/// <summary>El reproductor de un <c>VideoView</c>.</summary>
-internal sealed class VideoViewPlayer : MediaPlayerBase
-{
-    private VideoView? _video;
-
-    public VideoViewPlayer(VideoView video)
-    {
-        _video = video;
-        var listener = new PlayerListener(mp => OnPrepared(mp?.VideoWidth ?? 0, mp?.VideoHeight ?? 0), _ => OnCompleted(), _ => OnError());
-        video.SetOnPreparedListener(listener);
-        video.SetOnCompletionListener(listener);
-        video.SetOnErrorListener(listener);
-    }
-
-    protected override void OpenCore(string path)
-    {
-        // El tamano con su giro, del propio fichero; si no se puede leer, vale el del reproductor.
-        try
-        {
-            using var retriever = new MediaMetadataRetriever();
-            retriever.SetDataSource(path);
-            SetVideoSize(Number(retriever, MetadataKey.VideoWidth), Number(retriever, MetadataKey.VideoHeight), Number(retriever, MetadataKey.VideoRotation));
-        }
-        catch (Exception)
-        {
-            // Sin medidas no se gira la pantalla; el video se ve igual.
-        }
-        _video?.SetVideoPath(path);
-    }
-
-    private static int Number(MediaMetadataRetriever retriever, MetadataKey key) =>
-        int.TryParse(retriever.ExtractMetadata(key), out var value) ? value : 0;
-
-    protected override void PlayCore() => _video?.Start();
-
-    protected override void PauseCore() => _video?.Pause();
-
-    protected override void SeekCore(int milliseconds) => _video?.SeekTo(milliseconds);
-
-    protected override bool IsPlayingCore => _video?.IsPlaying == true;
-
-    protected override int PositionMsCore => _video?.CurrentPosition ?? 0;
-
-    protected override int DurationMsCore => _video?.Duration ?? 0;
-
-    // Al fallar el VideoView se queda (puede abrir otro fichero); al salir se para y se suelta.
-    protected override void ReleaseCore() => _video?.StopPlayback();
 }

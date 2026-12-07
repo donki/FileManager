@@ -45,6 +45,12 @@ public class FileItem : INotifyPropertyChanged
 
     public bool IsHidden { get; init; }
 
+    /// <summary>
+    /// Entradas directas de una carpeta (-1 si no se puede leer), contadas al listar en segundo plano;
+    /// null si no se han contado. Asi la fila no tiene que leer el disco desde el hilo de la interfaz.
+    /// </summary>
+    public int? EntryCount { get; set; }
+
     /// <summary>Nombre del recurso de icono (PNG vectorial) mostrado en la lista, asignado segun el tipo de contenido.</summary>
     public string Icon { get; set; } = "ic_file_generic.png";
 

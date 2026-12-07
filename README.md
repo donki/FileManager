@@ -91,7 +91,7 @@ pwsh FileManager.Tests/cobertura.ps1 --detalle     # y la cifra de cada fichero
 
 Lo que queda sin probar es lo que solo existe en Android: `Platforms/Android` (permiso de todos los
 ficheros, márgenes de las barras del sistema, toasts, el generador de miniaturas con `ThumbnailUtils`
-y `BitmapFactory`, los reproductores `MediaPlayer` y `VideoView`, pantalla completa y orientación),
+y `BitmapFactory`, el reproductor ExoPlayer de Media3 y su `PlayerView`, pantalla completa y orientación),
 compartir con el `FileProvider` nativo, la
 lista de memorias que da `GetExternalFilesDirs` (su interpretación sí se prueba) y el enganche de los
 gestos nativos de `ItemTouchBehavior` (las pruebas emiten el toque y la pulsación larga).

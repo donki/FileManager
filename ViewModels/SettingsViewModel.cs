@@ -30,6 +30,10 @@ public class SettingsViewModel
         ["ThumbLargeButton"] = "SettingsThumbnailLarge",
         ["OpenMediaLabel"] = "SettingsOpenMedia",
         ["OpenMediaHint"] = "SettingsOpenMediaHint",
+        ["SongEndLabel"] = "SettingsSongEnd",
+        ["SongEndHint"] = "SettingsSongEndHint",
+        ["SongNextButton"] = "SettingsSongEndNext",
+        ["SongStopButton"] = "SettingsSongEndStop",
         ["StorageTitle"] = "SettingsStorage",
         ["PermissionStateLabel"] = "SettingsPermissionState",
         ["PermissionButton"] = "PermissionOpenSettings",
@@ -70,6 +74,19 @@ public class SettingsViewModel
     {
         if (!Loading)
             _settings.OpenMediaInApp = value;
+    }
+
+    /// <summary>Al terminar una cancion: seguir con la siguiente (true) o parar.</summary>
+    public bool ContinueAfterSong => _settings.ContinueAfterSong;
+
+    /// <summary>Cambia y guarda que hacer al terminar una cancion. True si ha cambiado (la pagina repinta los botones).</summary>
+    public bool SetContinueAfterSong(bool value)
+    {
+        if (Loading || value == _settings.ContinueAfterSong)
+            return false;
+
+        _settings.ContinueAfterSong = value;
+        return true;
     }
 
     public bool PermissionGranted => _permissions.HasFullAccess;

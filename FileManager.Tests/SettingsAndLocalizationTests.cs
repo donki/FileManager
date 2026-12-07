@@ -22,6 +22,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(_settings.ShowHiddenFiles);
         Assert.True(_settings.ConfirmDelete);
         Assert.True(_settings.ShowThumbnails);
+        Assert.True(_settings.ContinueAfterSong);
         Assert.Equal(SortMode.NameAscending, _settings.Sort);
     }
 
@@ -32,6 +33,7 @@ public sealed class SettingsServiceTests : IDisposable
         _settings.ShowHiddenFiles = true;
         _settings.ConfirmDelete = false;
         _settings.ShowThumbnails = false;
+        _settings.ContinueAfterSong = false;
         _settings.Sort = SortMode.SizeDescending;
 
         var reloaded = new SettingsService(NullLogger<SettingsService>.Instance);
@@ -39,6 +41,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.True(reloaded.ShowHiddenFiles);
         Assert.False(reloaded.ConfirmDelete);
         Assert.False(reloaded.ShowThumbnails);
+        Assert.False(reloaded.ContinueAfterSong);
         Assert.Equal(SortMode.SizeDescending, reloaded.Sort);
     }
 
@@ -82,6 +85,7 @@ public sealed class LocalizationServiceTests : IDisposable
         public bool ShowThumbnails { get; set; }
         public ThumbnailSize ThumbnailSize { get; set; }
         public bool OpenMediaInApp { get; set; }
+        public bool ContinueAfterSong { get; set; }
         public SortMode Sort { get; set; }
     }
 

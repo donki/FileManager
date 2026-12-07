@@ -1,9 +1,9 @@
 namespace FileManager.Services;
 
 /// <summary>
-/// Reproductor de un fichero de audio o de video. En Android, <c>MediaPlayer</c> para la musica y el
-/// <c>VideoView</c> del control <see cref="Controls.VideoSurface"/> para los videos; en las pruebas,
-/// uno de mentira. Los eventos pueden llegar desde otro hilo: quien escucha los pasa al de la
+/// Reproductor de un fichero de audio o de video. En Android, ExoPlayer (Media3) para los dos: suelto
+/// para la musica y dentro del control <see cref="Controls.VideoSurface"/> para los videos; en las
+/// pruebas, uno de mentira. Los eventos pueden llegar desde otro hilo: quien escucha los pasa al de la
 /// interfaz.
 /// </summary>
 public interface IMediaPlayer : IDisposable
@@ -36,6 +36,12 @@ public interface IMediaPlayer : IDisposable
     int VideoWidth { get; }
 
     int VideoHeight { get; }
+
+    /// <summary>
+    /// Si ha fallado porque el dispositivo no sabe descodificar el formato del fichero, su nombre
+    /// (p. ej. «AV1» o «VP9»); null si no se sabe o si ha fallado por otra cosa.
+    /// </summary>
+    string? UnsupportedFormat { get; }
 }
 
 /// <summary>Sin plataforma que reproduzca (el banco de pruebas sin reproductor de mentira): nada suena.</summary>
@@ -54,6 +60,7 @@ public sealed class NoMediaPlayer : IMediaPlayer
     public TimeSpan Duration => TimeSpan.Zero;
     public int VideoWidth => 0;
     public int VideoHeight => 0;
+    public string? UnsupportedFormat => null;
     public void Dispose() { }
 }
 

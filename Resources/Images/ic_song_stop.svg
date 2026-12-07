@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ajustes, «al terminar una cancion: parar». Cuadrado de parar sobre fondo claro (se ve con el boton primario y con el de contorno). Dibujo propio. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <rect x="3" y="3" width="22" height="22" rx="5" fill="#FFFFFF" stroke="#4A87C4" stroke-width="1.6" />
+  <rect x="9.5" y="9.5" width="9" height="9" rx="1.5" fill="#4A87C4" />
+</svg>

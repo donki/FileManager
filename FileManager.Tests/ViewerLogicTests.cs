@@ -33,8 +33,10 @@ public sealed class MediaTypesTests
     [InlineData("clip.webm", MediaKind.Video)]
     [InlineData("clip.3gp", MediaKind.Video)]
     [InlineData("clip.mov", MediaKind.Video)]
-    // Lo que el sistema no reproduce o no es multimedia: otra app.
-    [InlineData("clip.avi", MediaKind.None)]
+    // AVI y FLV los lee ExoPlayer.
+    [InlineData("clip.avi", MediaKind.Video)]
+    [InlineData("clip.flv", MediaKind.Video)]
+    // Lo que ExoPlayer no lee o no es multimedia: otra app.
     [InlineData("clip.wmv", MediaKind.None)]
     [InlineData("dibujo.svg", MediaKind.None)]
     [InlineData("escaneo.tiff", MediaKind.None)]
@@ -98,6 +100,22 @@ public sealed class MediaTypesTests
     public void Los_tiempos_se_escriben_como_en_un_reproductor(int seconds, string text)
     {
         Assert.Equal(text, MediaTypes.FormatTime(TimeSpan.FromSeconds(seconds)));
+    }
+
+    [Theory]
+    [InlineData("video/av01", "AV1")]
+    [InlineData("video/x-vnd.on2.vp9", "VP9")]
+    [InlineData("VIDEO/HEVC", "HEVC (H.265)")]
+    [InlineData("video/avc", "H.264")]
+    [InlineData("audio/opus", "Opus")]
+    [InlineData("audio/mp4a-latm", "AAC")]
+    [InlineData("video/x-unknown", "X-UNKNOWN")]
+    [InlineData("raro", "RARO")]
+    [InlineData(null, null)]
+    [InlineData(" ", null)]
+    public void Los_formatos_se_nombran_como_se_conocen(string? mime, string? name)
+    {
+        Assert.Equal(name, MediaTypes.CodecName(mime));
     }
 }
 
@@ -219,6 +237,7 @@ public sealed class MediaPlatformTests
         player.SeekTo(TimeSpan.FromSeconds(1));
 
         Assert.Equal(1, failed);
+        Assert.Null(player.UnsupportedFormat);
         Assert.False(player.IsPlaying);
         Assert.Equal(TimeSpan.Zero, player.Position);
         Assert.Equal(TimeSpan.Zero, player.Duration);
@@ -250,8 +269,9 @@ public sealed class MediaPlatformTests
         Assert.Equal(TimeSpan.Zero, surface.Duration);
         Assert.Equal(0, surface.VideoWidth);
         Assert.Equal(0, surface.VideoHeight);
+        Assert.Null(surface.UnsupportedFormat);
 
-        var engine = new FakeMediaPlayer { AutoPrepare = false, Width = 1920, Height = 1080 };
+        var engine = new FakeMediaPlayer { AutoPrepare = false, Width = 1920, Height = 1080, UnsupportedFormat = "VP9" };
         surface.Engine = engine;
         surface.Engine = engine; // el mismo otra vez no hace nada
         Assert.Equal(new[] { "/v.mp4" }, engine.Opened);
@@ -270,6 +290,7 @@ public sealed class MediaPlatformTests
         Assert.Equal(engine.Length, surface.Duration);
         Assert.Equal(1920, surface.VideoWidth);
         Assert.Equal(1080, surface.VideoHeight);
+        Assert.Equal("VP9", surface.UnsupportedFormat);
         surface.Pause();
         Assert.Equal(1, engine.Pauses);
 
@@ -454,6 +475,42 @@ public sealed class PlayerViewModelTests
         vm.TogglePlay();
         Assert.Equal(TimeSpan.Zero, _player.Seeks.Single());
         Assert.True(vm.IsPlaying);
+    }
+
+    [Fact]
+    public void Con_el_ajuste_de_parar_la_musica_no_pasa_a_la_siguiente()
+    {
+        var continueAfterSong = false;
+        var vm = new PlayerViewModel(Songs("a.mp3", "b.mp3"), 0, MediaKind.Audio, _player, _l, _dialogs, _actions,
+            NullLogger.Instance, continueAfterSong: () => continueAfterSong);
+        vm.Start();
+
+        _player.RaiseCompleted();
+        Assert.Equal("a.mp3", vm.Title);
+        Assert.False(vm.IsPlaying);
+        Assert.Equal(vm.Duration, vm.Position);
+
+        // El ajuste se mira al terminar cada cancion: cambiado, vale desde la siguiente.
+        continueAfterSong = true;
+        vm.TogglePlay();
+        _player.RaiseCompleted();
+        Assert.Equal("b.mp3", vm.Title);
+        Assert.True(vm.IsPlaying);
+    }
+
+    [Fact]
+    public async Task Si_el_formato_no_se_puede_descodificar_lo_dice()
+    {
+        _player.FailOnOpen = true;
+        _player.UnsupportedFormat = "AV1";
+        _dialogs.Answer(true);
+        var vm = Vm(MediaKind.Video, 0, "clip.mp4");
+
+        vm.Start();
+        await Task.Yield();
+
+        Assert.Equal(string.Format(_l["PlayerUnsupportedCodec"], "clip.mp4", "AV1"), _dialogs.Last.Message);
+        Assert.Equal("/sdcard/Musica/clip.mp4", _actions.Opened.Single());
     }
 
     [Fact]
@@ -786,7 +843,27 @@ public sealed class MediaPlayerBaseTests
         public void Ready(int w = 0, int h = 0) => OnPrepared(w, h);
         public void Done() => OnCompleted();
         public void Broken() => OnError();
+        public void Undecodable(string format) => OnError(null, format);
         public void Size(int w, int h, int rotation) => SetVideoSize(w, h, rotation);
+    }
+
+    [Fact]
+    public void Si_falla_por_el_formato_lo_guarda_hasta_abrir_otro()
+    {
+        var p = new CorePlayer();
+        var failed = 0;
+        p.Failed += (_, _) => failed++;
+        p.Open("/a.mp4");
+        Assert.Null(p.UnsupportedFormat);
+
+        p.Undecodable("AV1");
+        Assert.Equal("AV1", p.UnsupportedFormat);
+        Assert.Equal(1, failed);
+
+        p.Open("/b.mp4");
+        Assert.Null(p.UnsupportedFormat);
+        p.Broken();
+        Assert.Null(p.UnsupportedFormat);
     }
 
     [Fact]

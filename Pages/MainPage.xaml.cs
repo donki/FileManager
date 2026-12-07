@@ -113,6 +113,9 @@ public partial class MainPage : ContentPage, IMainView
         PasteBar.IsVisible = _vm.PasteBarVisible;
         PasteLabel.Text = _vm.PasteText;
         Busy.IsVisible = Busy.IsRunning = _vm.IsBusy;
+        TransferBar.IsVisible = _vm.TransferVisible;
+        TransferLabel.Text = _vm.TransferText;
+        TransferProgressBar.Progress = _vm.TransferFraction;
         FileSearchBar.IsVisible = _vm.SearchBarVisible;
         RecentSection.IsVisible = _vm.RecentVisible;
 
@@ -187,7 +190,7 @@ public partial class MainPage : ContentPage, IMainView
         {
             MediaKind.Image => new GalleryPage(items, index, ServiceHelper.GetRequiredService<IFileSystemService>(), actions,
                 _l, ServiceHelper.GetRequiredService<IToastService>(), screen, logger),
-            MediaKind.Audio => new AudioPlayerPage(items, index, ServiceHelper.GetRequiredService<IMediaPlayer>(), actions, _l, logger),
+            MediaKind.Audio => new AudioPlayerPage(items, index, ServiceHelper.GetRequiredService<IMediaPlayer>(), actions, _l, logger, _settings),
             MediaKind.Video => new VideoPlayerPage(items, index, actions, _l, screen, logger),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
@@ -268,6 +271,8 @@ public partial class MainPage : ContentPage, IMainView
     private void OnCancelPasteClicked(object? sender, EventArgs e) => _vm.CancelPaste();
 
     private async void OnPasteClicked(object? sender, EventArgs e) => await _vm.PasteAsync();
+
+    private void OnCancelTransferClicked(object? sender, EventArgs e) => _vm.CancelTransfer();
 
     private async void OnMoreClicked(object? sender, EventArgs e) => await _vm.MoreMenuAsync();
 }

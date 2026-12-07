@@ -16,8 +16,8 @@
     <ApplicationId>com.socratic.filemanager</ApplicationId>
 
     <!-- Versions (constitucion 6: ambos valores en sincronia) -->
-    <ApplicationDisplayVersion>2026.12.01.1</ApplicationDisplayVersion>
-    <ApplicationVersion>2026120101</ApplicationVersion>
+    <ApplicationDisplayVersion>2026.12.06.00</ApplicationDisplayVersion>
+    <ApplicationVersion>2026120600</ApplicationVersion>
 
     <!-- Accept Android SDK Licenses -->
     <AcceptAndroidSDKLicenses>true</AcceptAndroidSDKLicenses>
@@ -35,6 +35,9 @@
 
     <!-- Platform versions -->
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    <!-- 32 bits tambien: sin esto .NET 10 / el SDK solo empaqueta arm64 y x64 y los moviles con Android
+         de 32 bits (Galaxy A20e) ven «Instalar» en Play pero la descarga falla. -->
+    <RuntimeIdentifiers Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
 
     <!-- Android specific -->
     <AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -88,6 +91,25 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
+  </ItemGroup>
+
+  <!-- Reproductor de musica y video: AndroidX Media3 (ExoPlayer), Apache 2.0. Lee MP4 fragmentado,
+       VP9, AV1 y Opus, que el MediaPlayer del sistema no abria (ver THIRD-PARTY-NOTICES). -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Xamarin.AndroidX.Media3.ExoPlayer" Version="1.11.0" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.UI" Version="1.11.0" />
+    <!-- Media3 trae AndroidX Lifecycle 2.11 y Collection 1.6; MAUI 9 fija sus «ktx» en 2.8/1.5. Se
+         alinean aqui para no mezclar versiones de la misma biblioteca de Java (NU1608). -->
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx.Android" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.6.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModel.Ktx" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.SavedState.SavedState.Ktx" Version="1.5.0.1" />
   </ItemGroup>
 
   <!-- Ficheros compartidos por las 7 apps (una sola fuente de verdad). Se perdieron en el
