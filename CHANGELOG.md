@@ -4,6 +4,15 @@ Todos los cambios relevantes de este proyecto se registran en este fichero (cons
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2026.12.13.00] (versionCode 2026121300)
+
+### Cambiado
+- **Código DEX reducido con R8** (aviso de Google Play del 2026-12-10: más de 10 MB de DEX sin
+  optimizar, plazo 15-2-2027): `AndroidLinkTool=r8` en Release y reglas propias en
+  `Platforms/Android/proguard.cfg`. El DEX pasa de 20,5 MB a 9,29 MB. Probada en un móvil real
+  con Android 16 (carpetas, últimos ficheros, vídeo con Media3, miniaturas y galería de imágenes; con R8 solo se quedaba en 10,9 MB y se quita de la lista de clases conservadas Tink, que solo usa Java por dentro): sin cierres.
+- El paquete lleva también 32 bits (`armeabi-v7a`), para los móviles con Android de 32 bits.
+
 ## [2026.12.07.00] — 2026-12-07
 
 ### Corregido
