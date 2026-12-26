@@ -53,6 +53,7 @@ public class MainViewModel
     private readonly IFileSystemService _files;
     private readonly IFileClipboardService _clipboard;
     private readonly IFileActionsService _actions;
+    private readonly IArchiveService _archives;
     private readonly ISettingsService _settings;
     private readonly ILocalizationService _l;
     private readonly IStoragePermissionService _permissions;
@@ -71,7 +72,8 @@ public class MainViewModel
     /// <summary>El pegado en curso (null si no hay ninguno).</summary>
     private CancellationTokenSource? _transferCts;
 
-    private bool _transferIsMove;
+    /// <summary>Texto de lo que se esta haciendo: copiar, mover, comprimir o descomprimir {0}.</summary>
+    private string _transferText = "TransferCopying";
 
     /// <summary>Memorias montadas (la interna, la primera); se repregunta en cada carga.</summary>
     private IReadOnlyList<StorageVolume> _volumes;
@@ -80,6 +82,7 @@ public class MainViewModel
         IFileSystemService files,
         IFileClipboardService clipboard,
         IFileActionsService actions,
+        IArchiveService archives,
         ISettingsService settings,
         ILocalizationService localization,
         IStoragePermissionService permissions,
@@ -91,6 +94,7 @@ public class MainViewModel
         _files = files;
         _clipboard = clipboard;
         _actions = actions;
+        _archives = archives;
         _settings = settings;
         _l = localization;
         _permissions = permissions;
@@ -639,6 +643,13 @@ public class MainViewModel
             return;
         }
 
+        // Tocar un comprimido lo descomprime; para verlo con otra app esta «Abrir con».
+        if (_archives.CanExtract(item.FullPath))
+        {
+            await ExtractAsync(item);
+            return;
+        }
+
         await OpenWithAsync(item);
     }
 
@@ -756,9 +767,20 @@ public class MainViewModel
         // Las carpetas tambien se comparten: van comprimidas en un .zip.
         // «Abrir con» (otra app) solo en las fotos, musica y videos, que «Abrir» lleva al visor de la app.
         var options = new List<string> { _l["Select"], _l["Open"] };
-        if (_settings.OpenMediaInApp && MediaTypes.KindOf(item) != MediaKind.None)
+        var isArchive = !item.IsDirectory && _archives.CanExtract(item.FullPath);
+        if (isArchive)
+        {
+            options.Remove(_l["Open"]);
+            options.AddRange(new[] { _l["Extract"], _l["OpenWith"] });
+        }
+        else if (_settings.OpenMediaInApp && MediaTypes.KindOf(item) != MediaKind.None)
+        {
             options.Add(_l["OpenWith"]);
-        options.AddRange(new[] { _l["Share"], _l["Copy"], _l["Cut"], _l["Rename"], _l["Details"], _l["Delete"] });
+        }
+        options.AddRange(new[] { _l["Share"], _l["Copy"], _l["Cut"] });
+        if (!isArchive)
+            options.Add(_l["Compress"]);
+        options.AddRange(new[] { _l["Rename"], _l["Details"], _l["Delete"] });
 
         var choice = await _dialogs.ActionSheetAsync(item.Name, _l["Cancel"], options.ToArray());
 
@@ -778,6 +800,14 @@ public class MainViewModel
         else if (choice == _l["OpenWith"])
         {
             await OpenWithAsync(item);
+        }
+        else if (choice == _l["Extract"])
+        {
+            await ExtractAsync(item);
+        }
+        else if (choice == _l["Compress"])
+        {
+            await CompressAsync(new[] { item });
         }
         else if (choice == _l["Share"])
         {
@@ -807,20 +837,32 @@ public class MainViewModel
         }
     }
 
-    /// <summary>Comparte uno o varios elementos; las carpetas van comprimidas en .zip.</summary>
+    /// <summary>
+    /// Comparte uno o varios elementos, tal cual (cada carpeta en su .zip) o todo en un solo .zip. Solo
+    /// se pregunta si hay diferencia: una carpeta sola va siempre en .zip y un comprimido, tal cual.
+    /// </summary>
     private async Task<bool> ShareAsync(IReadOnlyList<FileItem> items)
     {
+        var asZip = false;
+        if (items.Count > 1 || (!items[0].IsDirectory && items[0].Category != FileCategory.Archive))
+        {
+            var how = await _dialogs.ActionSheetAsync(_l["Share"], _l["Cancel"], _l["ShareAsIs"], _l["ShareAsZip"]);
+            asZip = how == _l["ShareAsZip"];
+            if (!asZip && how != _l["ShareAsIs"])
+                return false;
+        }
+
         var title = items.Count == 1
             ? items[0].Name
             : string.Format(_l.CurrentCulture, _l["ShareCount"], items.Count);
 
         // Comprimir una carpeta grande tarda: se ensena el indicador de actividad.
-        var zipping = items.Any(i => i.IsDirectory);
+        var zipping = asZip || items.Any(i => i.IsDirectory);
         if (zipping)
             SetBusy(true);
         try
         {
-            await _actions.ShareAsync(items.Select(i => i.FullPath).ToArray(), title);
+            await _actions.ShareAsync(items.Select(i => i.FullPath).ToArray(), title, asZip);
             return true;
         }
         catch (Exception ex)
@@ -1008,7 +1050,7 @@ public class MainViewModel
         var choice = await _dialogs.ActionSheetAsync(
             string.Format(_l.CurrentCulture, _l["SelectedCount"], selected.Count),
             _l["Cancel"],
-            _l["Share"], _l["Copy"], _l["Cut"], _l["Delete"]);
+            _l["Share"], _l["Copy"], _l["Cut"], _l["Compress"], _l["Delete"]);
 
         if (choice == _l["Share"])
         {
@@ -1019,6 +1061,11 @@ public class MainViewModel
         {
             _clipboard.Set(selected.Select(i => i.FullPath).ToArray(), isMove: choice == _l["Cut"]);
             ExitSelectionMode();
+        }
+        else if (choice == _l["Compress"])
+        {
+            if (await CompressAsync(selected) && SelectMode)
+                ExitSelectionMode();
         }
         else if (choice == _l["Delete"])
         {
@@ -1126,10 +1173,10 @@ public class MainViewModel
         // de varios GB no hay que esperar a ciegas ni bloquear nada.
         var cts = new CancellationTokenSource();
         _transferCts = cts;
-        _transferIsMove = entry.IsMove;
+        _transferText = entry.IsMove ? "TransferMoving" : "TransferCopying";
         TransferVisible = true;
         TransferFraction = 0;
-        TransferText = string.Format(_l.CurrentCulture, _l[entry.IsMove ? "TransferMoving" : "TransferCopying"], string.Empty).Trim();
+        TransferText = string.Format(_l.CurrentCulture, _l[_transferText], string.Empty).Trim();
         PasteBarVisible = false;
         Notify();
         var progress = new UiProgress(SynchronizationContext.Current, ShowTransfer);
@@ -1197,7 +1244,7 @@ public class MainViewModel
             return;
         var culture = _l.CurrentCulture;
         TransferFraction = progress.Fraction;
-        var action = string.Format(culture, _l[_transferIsMove ? "TransferMoving" : "TransferCopying"], progress.CurrentName).Trim();
+        var action = string.Format(culture, _l[_transferText], progress.CurrentName).Trim();
         var amount = string.Format(culture, _l["TransferAmount"],
             SizeFormatter.Format(progress.BytesDone, culture), SizeFormatter.Format(progress.BytesTotal, culture),
             (int)Math.Round(progress.Fraction * 100));
@@ -1213,6 +1260,139 @@ public class MainViewModel
     internal sealed class UiProgress(SynchronizationContext? context, Action<TransferProgress> show) : IProgress<TransferProgress>
     {
         public void Report(TransferProgress value) => context?.Post(_ => show(value), null);
+    }
+
+    // ============ Comprimir y descomprimir ============
+
+    /// <summary>Pregunta donde, pide la contraseña si hace falta y descomprime con progreso.</summary>
+    private async Task ExtractAsync(FileItem item)
+    {
+        if (Transferring)
+        {
+            _toast.Show(_l["Working"]);
+            return;
+        }
+
+        var toFolder = string.Format(_l.CurrentCulture, _l["ExtractToFolder"], ArchiveService.BaseName(item.FullPath));
+        var where = await _dialogs.ActionSheetAsync(string.Format(_l.CurrentCulture, "{0}: {1}", _l["Extract"], item.Name),
+            _l["Cancel"], toFolder, _l["ExtractHere"], _l["OpenWith"]);
+        if (where == _l["OpenWith"])
+        {
+            await OpenWithAsync(item);
+            return;
+        }
+        if (where != toFolder && where != _l["ExtractHere"])
+            return;
+
+        var destination = Path.GetDirectoryName(item.FullPath) ?? CurrentPath;
+        string? password = null;
+        while (true)
+        {
+            try
+            {
+                ExtractResult? result = null;
+                if (!await RunArchiveAsync("Extracting", "ErrorExtract", async (token, progress) =>
+                        result = await _archives.ExtractAsync(item.FullPath, destination, where == toFolder, password, token, progress)))
+                    return;
+
+                if (result!.Skipped.Count > 0)
+                    await _dialogs.AlertAsync(_l["Extract"], string.Format(_l.CurrentCulture, _l["ExtractedSkipped"], result.Skipped.Count), _l["Ok"]);
+                else
+                    _toast.Show(string.Format(_l.CurrentCulture, _l["Extracted"], string.Join(", ", result.Created.Select(Path.GetFileName).Take(3))));
+                return;
+            }
+            catch (ArchivePasswordException ex)
+            {
+                password = await _dialogs.PromptAsync(_l["ArchivePasswordTitle"], _l[ex.Wrong ? "ArchivePasswordWrong" : "ArchivePasswordPrompt"],
+                    _l["Ok"], _l["Cancel"], isPassword: true);
+                if (string.IsNullOrEmpty(password))
+                    return;
+            }
+        }
+    }
+
+    /// <summary>Pregunta el formato y el nombre y comprime con progreso. True si se ha creado.</summary>
+    private async Task<bool> CompressAsync(IReadOnlyList<FileItem> items)
+    {
+        if (Transferring)
+        {
+            _toast.Show(_l["Working"]);
+            return false;
+        }
+
+        var formats = new Dictionary<string, ArchiveFormat>
+        {
+            [_l["CompressZip"]] = ArchiveFormat.Zip,
+            [_l["CompressTarGz"]] = ArchiveFormat.TarGz,
+            [_l["CompressTar"]] = ArchiveFormat.Tar
+        };
+        var choice = await _dialogs.ActionSheetAsync(_l["Compress"], _l["Cancel"], formats.Keys.ToArray());
+        if (choice is null || !formats.TryGetValue(choice, out var format))
+            return false;
+
+        var folder = Path.GetDirectoryName(items[0].FullPath) ?? CurrentPath;
+        var extension = ArchiveService.ExtensionFor(format);
+        var suggested = items.Count > 1 ? (IsRoot(folder) ? VolumeLabel(VolumeOf(folder)) : Path.GetFileName(folder))
+            : items[0].IsDirectory ? items[0].Name
+            : Path.GetFileNameWithoutExtension(items[0].Name);
+        var name = await _dialogs.PromptAsync(_l["Compress"], string.Format(_l.CurrentCulture, _l["CompressNamePrompt"], extension),
+            _l["Compress"], _l["Cancel"], suggested);
+        if (name is null)
+            return false;
+
+        // El usuario puede escribir la extension o no; un nombre vacio se avisa, no se vuelve «.zip».
+        name = name.Trim();
+        if (name.Length > 0 && !name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            name += extension;
+        if (!await ValidateNameAsync(name, folder))
+            return false;
+
+        var paths = items.Select(i => i.FullPath).ToArray();
+        if (!await RunArchiveAsync("Compressing", "ErrorCompress", (token, progress) =>
+                _archives.CompressAsync(paths, Path.Combine(folder, name), format, token, progress)))
+            return false;
+        _toast.Show(string.Format(_l.CurrentCulture, _l["Compressed"], name));
+        return true;
+    }
+
+    /// <summary>
+    /// Hace el trabajo con la barra de progreso y su boton de cancelar y recarga la carpeta. True si ha
+    /// terminado; si se cancela o falla, lo dice y devuelve false. Lo de la contraseña lo trata quien llama.
+    /// </summary>
+    private async Task<bool> RunArchiveAsync(string text, string error, Func<CancellationToken, IProgress<TransferProgress>, Task> work)
+    {
+        using var cts = new CancellationTokenSource();
+        _transferCts = cts;
+        _transferText = text;
+        TransferVisible = true;
+        TransferFraction = 0;
+        TransferText = string.Format(_l.CurrentCulture, _l[text], string.Empty).Trim();
+        PasteBarVisible = false;
+        Notify();
+        try
+        {
+            await work(cts.Token, new UiProgress(SynchronizationContext.Current, ShowTransfer));
+            EndTransfer();
+            await LoadAsync(CurrentPath);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            EndTransfer();
+            _toast.Show(_l["ArchiveCancelled"]);
+        }
+        catch (Exception ex) when (ex is not ArchivePasswordException)
+        {
+            _logger.LogError(ex, "Archive operation failed");
+            EndTransfer();
+            await _dialogs.AlertAsync(_l["Error"], _l[ex is ArchiveDamagedException ? "ErrorArchiveDamaged" : error], _l["Ok"]);
+        }
+        finally
+        {
+            if (_transferCts == cts)
+                EndTransfer();
+        }
+        return false;
     }
 
     private void EndTransfer()

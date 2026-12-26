@@ -139,9 +139,9 @@ public sealed class ScriptedDialogs : IDialogService
         return Task.FromResult(_answers.Count > 0 ? (string?)_answers.Dequeue() : cancel);
     }
 
-    public Task<string?> PromptAsync(string title, string? message, string accept, string cancel, string? initialValue = null)
+    public Task<string?> PromptAsync(string title, string? message, string accept, string cancel, string? initialValue = null, bool isPassword = false)
     {
-        Calls.Add(("prompt", title, initialValue, Array.Empty<string>()));
+        Calls.Add((isPassword ? "password" : "prompt", title, isPassword ? message : initialValue, Array.Empty<string>()));
         return Task.FromResult(_answers.Count > 0 ? (string?)_answers.Dequeue() : null);
     }
 }
@@ -186,7 +186,7 @@ public sealed class FakeActions : IFileActionsService
     public Exception? OpenError { get; set; }
     public Exception? ShareError { get; set; }
     public List<string> Opened { get; } = new();
-    public List<(string[] Paths, string Title)> Shared { get; } = new();
+    public List<(string[] Paths, string Title, bool AsZip)> Shared { get; } = new();
 
     public Task<bool> OpenAsync(string path)
     {
@@ -196,11 +196,11 @@ public sealed class FakeActions : IFileActionsService
         return Task.FromResult(OpenResult);
     }
 
-    public Task ShareAsync(IReadOnlyList<string> paths, string title)
+    public Task ShareAsync(IReadOnlyList<string> paths, string title, bool asZip = false)
     {
         if (ShareError is { } e)
             throw e;
-        Shared.Add((paths.ToArray(), title));
+        Shared.Add((paths.ToArray(), title, asZip));
         return Task.CompletedTask;
     }
 }

@@ -78,7 +78,7 @@ public sealed class ShareTests : IDisposable
         var a = _tmp.File("a.txt");
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.Throws<OperationCanceledException>(() => SharePreparer.Prepare(new[] { a }, Work, cts.Token));
+        Assert.Throws<OperationCanceledException>(() => SharePreparer.Prepare(new[] { a }, Work, token: cts.Token));
     }
 
     [Theory]

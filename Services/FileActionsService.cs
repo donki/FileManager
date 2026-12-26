@@ -53,11 +53,11 @@ public class FileActionsService : IFileActionsService
         }
     }
 
-    public async Task ShareAsync(IReadOnlyList<string> paths, string title)
+    public async Task ShareAsync(IReadOnlyList<string> paths, string title, bool asZip = false)
     {
         // Las carpetas se comprimen fuera del hilo de la interfaz: pueden tardar.
         var workDir = Path.Combine(_cacheDirectory(), "share");
-        var files = await Task.Run(() => SharePreparer.Prepare(paths, workDir));
+        var files = await Task.Run(() => SharePreparer.Prepare(paths, workDir, asZip));
         var mime = MimeTypes.Common(files);
 
 #if ANDROID

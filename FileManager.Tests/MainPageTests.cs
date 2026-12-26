@@ -140,6 +140,7 @@ public sealed class MainPageTests : PageHost
 
         // Compartir la seleccion.
         Click(page, "SelShareButton");
+        await AnswerDialog(page, L("ShareAsIs"));
         await Until(() => Actions.Shared.Count == 1, "compartir");
         Assert.Equal(2, Actions.Shared[0].Paths.Length);
         Assert.False(Named<View>(page, "SelectionBar").IsVisible);

@@ -4,6 +4,23 @@ Todos los cambios relevantes de este proyecto se registran en este fichero (cons
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2026.12.26.00] (versionCode 2026122600)
+
+### Añadido
+- **Descomprimir**: ZIP (también con contraseña), 7z, TAR, GZ, BZ2, XZ y ZST, y sus combinaciones
+  (`.tar.gz`, `.tar.xz`…). Al tocar un comprimido se elige: en una carpeta nueva, aquí mismo o abrirlo
+  con otra aplicación. Con progreso y botón de cancelar.
+- **Comprimir** ficheros y carpetas, uno o varios, en ZIP, TAR.GZ o TAR.
+- Nada se sustituye: si el nombre ya existe se crea otro («Fotos (1)»). Si algo falla o se cancela no
+  queda nada a medias, y un comprimido no puede escribir fuera de la carpeta elegida.
+- **Compartir** pregunta si se mandan los ficheros tal cual o todos juntos en un ZIP.
+- RAR no está: no es un formato abierto. 7z solo se puede descomprimir.
+- DEX medido en Release: 9,29 MB, igual que antes (Mobile §12.3).
+
+### English
+- Extract ZIP (password-protected too), 7z, TAR, GZ, BZ2, XZ and ZST; compress to ZIP, TAR.GZ or TAR.
+  Sharing now lets you send the files as they are or together in one ZIP.
+
 ## [2026.12.13.00] (versionCode 2026121300)
 
 ### Cambiado

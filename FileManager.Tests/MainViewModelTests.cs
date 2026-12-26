@@ -32,7 +32,7 @@ public sealed class MainViewModelTests : IDisposable
     {
         _fs = new RootedFileSystem(_tmp.Path);
         _l = new LocalizationService(_settings, NullLogger<LocalizationService>.Instance);
-        _vm = new MainViewModel(_fs, _clipboard, _actions, _settings, _l, _permissions, _toast, _dialogs, _view, NullLogger.Instance);
+        _vm = new MainViewModel(_fs, _clipboard, _actions, new ArchiveService(), _settings, _l, _permissions, _toast, _dialogs, _view, NullLogger.Instance);
         _vm.Changed += (_, _) => _changes++;
     }
 
@@ -600,7 +600,7 @@ public sealed class MainViewModelTests : IDisposable
 
         await _vm.ItemMenuAsync(Item("D"));
         Assert.Contains(L("Share"), _dialogs.Last.Options);
-        Assert.Equal(8, _dialogs.Last.Options.Length);
+        Assert.Equal(9, _dialogs.Last.Options.Length);
 
         await _vm.ItemMenuAsync(Item("a.txt"));
         Assert.Contains(L("Share"), _dialogs.Last.Options);
@@ -644,14 +644,14 @@ public sealed class MainViewModelTests : IDisposable
         var file = _tmp.File("a.txt");
         await OpenRootAsync();
 
-        _dialogs.Answer(L("Share"));
+        _dialogs.Answer(L("Share"), L("ShareAsIs"));
         await _vm.ItemMenuAsync(Item("a.txt"));
         var shared = Assert.Single(_actions.Shared);
         Assert.Equal(new[] { file }, shared.Paths);
         Assert.Equal("a.txt", shared.Title);
 
         _actions.ShareError = new InvalidOperationException("nope");
-        _dialogs.Answer(L("Share"));
+        _dialogs.Answer(L("Share"), L("ShareAsIs"));
         await _vm.ItemMenuAsync(Item("a.txt"));
         Assert.Equal(string.Format(L("ErrorShare"), "nope"), _dialogs.Last.Message);
         Assert.False(_vm.IsBusy);
@@ -682,6 +682,7 @@ public sealed class MainViewModelTests : IDisposable
         _vm.ItemLongPressed(Item("a.txt"));
         _vm.ItemLongPressed(Item("D"));
 
+        _dialogs.Answer(L("ShareAsIs"));
         await _vm.ShareSelectedAsync();
 
         var shared = Assert.Single(_actions.Shared);
@@ -703,6 +704,7 @@ public sealed class MainViewModelTests : IDisposable
 
         _vm.SelectAll();
         _actions.ShareError = new IOException("full");
+        _dialogs.Answer(L("ShareAsIs"));
         await _vm.ShareSelectedAsync();
         Assert.Equal(string.Format(L("ErrorShare"), "full"), _dialogs.Last.Message);
         Assert.True(_vm.SelectMode);
@@ -717,11 +719,123 @@ public sealed class MainViewModelTests : IDisposable
         _vm.EnterSelectionMode();
         _vm.SelectAll();
 
-        _dialogs.Answer(L("Share"));
+        _dialogs.Answer(L("Share"), L("ShareAsIs"));
         await _vm.BatchActionsAsync();
 
         Assert.Equal(new[] { a, b }, Assert.Single(_actions.Shared).Paths);
         Assert.False(_vm.SelectMode);
+    }
+
+    [Fact]
+    public async Task Compress_ThenTapTheArchive_ExtractsIt()
+    {
+        _tmp.File("a.txt", "hola");
+        _tmp.File("b.txt");
+        await OpenRootAsync();
+        _vm.EnterSelectionMode();
+        _vm.SelectAll();
+
+        _dialogs.Answer(L("Compress"), L("CompressZip"), "copia");
+        await _vm.BatchActionsAsync();
+
+        Assert.False(_vm.SelectMode);
+        Assert.False(_vm.TransferVisible);
+        Assert.Contains(string.Format(L("Compressed"), "copia.zip"), _toast.Shown);
+
+        var folder = string.Format(L("ExtractToFolder"), "copia");
+        _dialogs.Answer(folder);
+        await _vm.ItemTappedAsync(Item("copia.zip"));
+
+        Assert.Equal(new[] { folder, L("ExtractHere"), L("OpenWith") }, _dialogs.Last.Options);
+        Assert.Equal("hola", File.ReadAllText(_tmp.Combine("copia", "a.txt")));
+        Assert.Contains(_vm.Items, i => i.Name == "copia" && i.IsDirectory);
+
+        _dialogs.Answer(L("Extract"), L("ExtractHere"));
+        await _vm.ItemMenuAsync(Item("copia.zip"));
+        Assert.Contains(_vm.Items, i => i.Name == "a (2).txt");
+
+        _dialogs.Answer(L("OpenWith"));
+        await _vm.ItemMenuAsync(Item("copia.zip"));
+        _dialogs.Answer(L("OpenWith"));
+        await _vm.ItemTappedAsync(Item("copia.zip"));
+        Assert.Equal(2, _actions.Opened.Count);
+    }
+
+    [Fact]
+    public async Task Compress_ChecksTheName_AndCanBeCancelled()
+    {
+        _tmp.File("a.txt");
+        _tmp.File("a.tar");
+        await OpenRootAsync();
+
+        _dialogs.Answer(L("Compress"), L("CompressTar"), "a");   // ya hay un a.tar
+        await _vm.ItemMenuAsync(Item("a.txt"));
+        Assert.Equal(L("ErrorNameExists"), _dialogs.Last.Message);
+
+        _dialogs.Answer(L("Compress"), L("CompressTarGz"), " ");
+        await _vm.ItemMenuAsync(Item("a.txt"));
+        Assert.Equal(L("ErrorNameEmpty"), _dialogs.Last.Message);
+
+        _dialogs.Answer(L("Compress"), L("CompressZip"), null);
+        await _vm.ItemMenuAsync(Item("a.txt"));
+        Assert.Equal(("prompt", "a"), (_dialogs.Last.Kind, _dialogs.Last.Message));   // el nombre que se propone
+
+        _dialogs.Answer(L("Compress"), L("Cancel"));
+        await _vm.ItemMenuAsync(Item("a.txt"));
+        Assert.Equal(2, _vm.Items.Count);
+    }
+
+    [Fact]
+    public async Task Extract_AsksForThePassword_UntilItIsRight_OrCancelled()
+    {
+        File.WriteAllBytes(_tmp.Combine("aes.zip"), Convert.FromBase64String(ArchiveTests.EncryptedZip));
+        await OpenRootAsync();
+
+        _dialogs.Answer(L("ExtractHere"), "mala", null);
+        await _vm.ItemTappedAsync(Item("aes.zip"));
+        Assert.Equal(new[] { L("ArchivePasswordPrompt"), L("ArchivePasswordWrong") }, _dialogs.Calls.Where(c => c.Kind == "password").Select(c => c.Message));
+        Assert.Single(_vm.Items);
+        Assert.False(_vm.Transferring);
+
+        _dialogs.Answer(L("ExtractHere"), "secreta");
+        await _vm.ItemTappedAsync(Item("aes.zip"));
+        Assert.Contains(_vm.Items, i => i.Name == "uno.txt");
+    }
+
+    [Fact]
+    public async Task Extract_ADamagedArchive_SaysSo_AndCancellingDoesNothing()
+    {
+        _tmp.File("roto.zip", "no es un zip");
+        await OpenRootAsync();
+
+        _dialogs.Answer(L("ExtractHere"));
+        await _vm.ItemTappedAsync(Item("roto.zip"));
+        Assert.Equal(L("ErrorArchiveDamaged"), _dialogs.Last.Message);
+        Assert.False(_vm.Transferring);
+
+        await _vm.ItemTappedAsync(Item("roto.zip"));   // cancelar el menu
+        Assert.Single(_vm.Items);
+    }
+
+    [Fact]
+    public async Task Share_AsOneZip_OnlyAsksWhenThereIsAChoice()
+    {
+        _tmp.File("a.txt");
+        _tmp.File("b.zip");
+        await OpenRootAsync();
+
+        _dialogs.Answer(L("Share"), L("ShareAsZip"));
+        await _vm.ItemMenuAsync(Item("a.txt"));
+        Assert.True(Assert.Single(_actions.Shared).AsZip);
+
+        _dialogs.Answer(L("Share"), L("Cancel"));
+        await _vm.ItemMenuAsync(Item("a.txt"));
+        Assert.Single(_actions.Shared);
+
+        _dialogs.Answer(L("Share"));   // un comprimido va tal cual, sin preguntar
+        await _vm.ItemMenuAsync(Item("b.zip"));
+        Assert.False(_actions.Shared[^1].AsZip);
+        Assert.Equal(2, _actions.Shared.Count);
     }
 
     [Fact]

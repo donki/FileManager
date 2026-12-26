@@ -24,7 +24,7 @@ public sealed class OpenMediaTests : IDisposable
     {
         _fs = new RootedFileSystem(_tmp.Path);
         _l = new LocalizationService(_settings, NullLogger<LocalizationService>.Instance);
-        _vm = new MainViewModel(_fs, new FileClipboardService(), _actions, _settings, _l, new FakePermissions(), new FakeToast(), _dialogs, _view, NullLogger.Instance);
+        _vm = new MainViewModel(_fs, new FileClipboardService(), _actions, new ArchiveService(), _settings, _l, new FakePermissions(), new FakeToast(), _dialogs, _view, NullLogger.Instance);
     }
 
     public void Dispose() => _tmp.Dispose();

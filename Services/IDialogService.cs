@@ -13,5 +13,5 @@ public interface IDialogService
     Task<string?> ActionSheetAsync(string? title, string cancel, params string[] options);
 
     /// <summary>Entrada de texto. Devuelve el texto o null si se cancela.</summary>
-    Task<string?> PromptAsync(string title, string? message, string accept, string cancel, string? initialValue = null);
+    Task<string?> PromptAsync(string title, string? message, string accept, string cancel, string? initialValue = null, bool isPassword = false);
 }

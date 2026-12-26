@@ -63,6 +63,10 @@ public static class MimeTypes
         ["7z"] = "application/x-7z-compressed",
         ["tar"] = "application/x-tar",
         ["gz"] = "application/gzip",
+        ["tgz"] = "application/gzip",
+        ["bz2"] = "application/x-bzip2",
+        ["xz"] = "application/x-xz",
+        ["zst"] = "application/zstd",
         // Aplicacion
         ["apk"] = "application/vnd.android.package-archive"
     };

@@ -13,6 +13,8 @@ Antes de añadir una dependencia nueva hay que verificar su licencia y registrar
 | [Xamarin.AndroidX.Media3.UI](https://www.nuget.org/packages/Xamarin.AndroidX.Media3.UI) | `PlayerView`: la superficie donde se ve el vídeo (sin sus controles) | Apache-2.0 | The Android Open Source Project / .NET for Android |
 | Xamarin.AndroidX.Lifecycle.\*, Xamarin.AndroidX.Collection.Ktx, Xamarin.AndroidX.SavedState.SavedState.Ktx | Dependencias de MAUI y de Media3; se fijan en el csproj a la versión que pide Media3 para no mezclar dos versiones de la misma biblioteca | Apache-2.0 | The Android Open Source Project / .NET for Android |
 | [Xamarin.AndroidX.Core](https://www.nuget.org/packages/Xamarin.AndroidX.Core) | `ViewCompat` y `WindowCompat` para aplicar los *insets* de las barras del sistema en `MainActivity`. Llega como dependencia transitiva de .NET MAUI | Apache-2.0 | The Android Open Source Project / .NET for Android |
+| [SharpCompress](https://www.nuget.org/packages/SharpCompress) | Descomprimir ZIP, 7z, BZ2, XZ y ZST | MIT | Adam Hathcock y colaboradores |
+| [SharpZipLib](https://www.nuget.org/packages/SharpZipLib) | Descomprimir ZIP con contraseña | MIT | ICSharpCode y colaboradores |
 
 ## APIs del sistema operativo
 

@@ -38,7 +38,10 @@ public static class FileIcons
         ["css"] = "ic_file_code.png",
 
         ["zip"] = "ic_file_archive.png", ["rar"] = "ic_file_archive.png", ["7z"] = "ic_file_archive.png",
-        ["tar"] = "ic_file_archive.png", ["gz"] = "ic_file_archive.png",
+        ["tar"] = "ic_file_archive.png", ["gz"] = "ic_file_archive.png", ["bz2"] = "ic_file_archive.png",
+        ["xz"] = "ic_file_archive.png", ["zst"] = "ic_file_archive.png", ["tgz"] = "ic_file_archive.png",
+        ["tbz"] = "ic_file_archive.png", ["tbz2"] = "ic_file_archive.png", ["txz"] = "ic_file_archive.png",
+        ["tzst"] = "ic_file_archive.png",
 
         ["apk"] = "ic_file_apk.png"
     };

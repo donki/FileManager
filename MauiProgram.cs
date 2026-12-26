@@ -38,6 +38,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IFileSystemService, FileSystemService>();
         builder.Services.AddSingleton<IFileClipboardService, FileClipboardService>();
         builder.Services.AddSingleton<IFileActionsService, FileActionsService>();
+        builder.Services.AddSingleton<IArchiveService, ArchiveService>();
         // El registro se perdio en el incidente de reorganizacion y la app abortaba al arrancar:
         // App.CreateWindow resuelve MainPage, que pide UpdateService por constructor.
         builder.Services.AddSingleton<IAppEnvironment, MauiAppEnvironment>();

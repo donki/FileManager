@@ -50,6 +50,7 @@ public abstract class PageHost : IDisposable
             .AddSingleton<IFileSystemService>(Files)
             .AddSingleton<IFileClipboardService>(Clipboard)
             .AddSingleton<IFileActionsService>(Actions)
+            .AddSingleton<IArchiveService, ArchiveService>()
             .AddSingleton<IStoragePermissionService>(Permissions)
             .AddSingleton<IToastService>(Toast)
             .AddSingleton<IAppEnvironment>(Environment)

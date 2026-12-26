@@ -602,7 +602,7 @@ public class FileSystemService : IFileSystemService
     /// Devuelve una ruta libre anadiendo " (2)", " (3)"… al nombre. En las carpetas el punto no
     /// separa ninguna extension: "release.v2" pasa a "release.v2 (2)", no a "release (2).v2".
     /// </summary>
-    private static string GetUniquePath(string target, bool isDirectory)
+    internal static string GetUniquePath(string target, bool isDirectory)
     {
         var directory = Path.GetDirectoryName(target) ?? string.Empty;
         var name = isDirectory ? Path.GetFileName(target) : Path.GetFileNameWithoutExtension(target);

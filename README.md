@@ -40,7 +40,9 @@ git clone --recurse-submodules https://github.com/donki/FileManager.git
   de la carpeta; suena con su pantalla abierta (no en segundo plano)
 - **Vídeo**: a pantalla completa, girando la pantalla según el vídeo, con progreso y anterior/siguiente
 - Se puede apagar en Configuración para abrirlo todo con otras apps
-- **Compartir** ficheros y carpetas (en `.zip`), uno o varios a la vez, con cualquier aplicación
+- **Descomprimir** ZIP (también con contraseña), 7z, TAR, GZ, BZ2, XZ y ZST, y **comprimir** en ZIP,
+  TAR.GZ o TAR, con progreso y cancelación (`Services/ArchiveService.cs`)
+- **Compartir** ficheros y carpetas, uno o varios a la vez, tal cual o juntos en un ZIP, con cualquier aplicación
 - **Detalles**: nombre, ruta, tipo MIME, tamaño y fecha de modificación
 
 ### 🔍 Búsqueda
@@ -58,7 +60,7 @@ git clone --recurse-submodules https://github.com/donki/FileManager.git
 
 ## 🧪 Pruebas
 
-533 pruebas automatizadas (xUnit), sin dispositivo ni emulador ni ventanas: la lógica de las tres
+606 pruebas automatizadas (xUnit), sin dispositivo ni emulador ni ventanas: la lógica de las tres
 pantallas (`ViewModels/`: navegación, ruta de migas, filtro, búsqueda con cancelación, selección
 múltiple, menús, renombrar, borrar, pegar con conflictos, permiso, idioma, contacto), operaciones de
 ficheros sobre carpetas temporales, memorias (interna y tarjeta SD), validación de nombres,
@@ -72,6 +74,7 @@ arranque (`MauiProgram`) y los adaptadores de MAUI (abrir, compartir, navegador,
 
 | Fecha | Pruebas | Cobertura de lo instrumentado | Cobertura sobre toda la app | Tiempo del banco |
 |---|---|---|---|---|
+| 2026-12-26 | 606 (todas pasan) | sin medir en esta tanda | sin medir en esta tanda | ~23 s de pruebas |
 | 2026-12-01 | 533 (todas pasan) | 93,0 % (incluye `Mobile/Shared`) | **90,4 %** (3442 / 3809 líneas ejecutables)† | ~9 s de pruebas, ~14 s con el arranque de `dotnet test` |
 | 2026-11-27 | 401 (todas pasan) | 91,3 % (incluye `Mobile/Shared`) | **91,9 %** (2560 / 2785 líneas ejecutables)† | ~7 s de pruebas, ~12 s con el arranque de `dotnet test` |
 | 2026-11-25 | 340 (todas pasan) | 90,5 % (incluye `Mobile/Shared`) | **93,8 %** (2296 / 2448 líneas ejecutables)† | ~7 s de pruebas, ~12 s con el arranque de `dotnet test` |

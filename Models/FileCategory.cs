@@ -33,7 +33,7 @@ public static class FileCategories
         { "apk", "apks", "xapk", "aab" };
 
     private static readonly HashSet<string> Archives = new()
-        { "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz", "iso" };
+        { "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "zst", "tgz", "tbz", "tbz2", "txz", "tzst", "iso" };
 
     public static FileCategory Of(string extension)
     {

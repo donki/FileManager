@@ -9,7 +9,8 @@ public interface IFileActionsService
 
     /// <summary>
     /// Abre el selector de compartir del sistema con uno o varios ficheros y carpetas
-    /// (las carpetas se envian comprimidas en .zip).
+    /// (las carpetas se envian comprimidas en .zip). Con <paramref name="asZip"/>, todo junto en un
+    /// solo .zip.
     /// </summary>
-    Task ShareAsync(IReadOnlyList<string> paths, string title);
+    Task ShareAsync(IReadOnlyList<string> paths, string title, bool asZip = false);
 }

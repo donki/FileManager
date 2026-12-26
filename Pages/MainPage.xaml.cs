@@ -24,6 +24,7 @@ public partial class MainPage : ContentPage, IMainView
         IFileSystemService files,
         IFileClipboardService clipboard,
         IFileActionsService actions,
+        IArchiveService archives,
         ISettingsService settings,
         ILocalizationService localization,
         IStoragePermissionService permissions,
@@ -42,7 +43,7 @@ public partial class MainPage : ContentPage, IMainView
         ApplyThumbnailLayout();
         // Las miniaturas se hacen en segundo plano y se ponen en la fila desde el hilo de la interfaz.
         _thumbnails.Post = action => Dispatcher.Dispatch(action);
-        _vm = new MainViewModel(files, clipboard, actions, settings, localization, permissions, toast, _dialogs, this, logger);
+        _vm = new MainViewModel(files, clipboard, actions, archives, settings, localization, permissions, toast, _dialogs, this, logger);
 
         FilesView.ItemsSource = _vm.Items;
         BindableLayout.SetItemsSource(RecentBar, _vm.RecentItems);

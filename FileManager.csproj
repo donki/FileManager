@@ -16,8 +16,8 @@
     <ApplicationId>com.socratic.filemanager</ApplicationId>
 
     <!-- Versions (constitucion 6: ambos valores en sincronia) -->
-    <ApplicationDisplayVersion>2026.12.13.00</ApplicationDisplayVersion>
-    <ApplicationVersion>2026121300</ApplicationVersion>
+    <ApplicationDisplayVersion>2026.12.26.00</ApplicationDisplayVersion>
+    <ApplicationVersion>2026122600</ApplicationVersion>
 
     <!-- Accept Android SDK Licenses -->
     <AcceptAndroidSDKLicenses>true</AcceptAndroidSDKLicenses>
@@ -91,6 +91,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
+    <!-- Descomprimir (las dos MIT, ver THIRD-PARTY-NOTICES): SharpCompress, ZIP, 7z, bz2, xz y zst;
+         SharpZipLib, los ZIP con contraseña (SharpCompress no lee los que llevan el tamaño detras). -->
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
   </ItemGroup>
 
   <!-- Reproductor de musica y video: AndroidX Media3 (ExoPlayer), Apache 2.0. Lee MP4 fragmentado,
